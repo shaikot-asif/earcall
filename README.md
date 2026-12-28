@@ -2,7 +2,7 @@
 
 A cross-platform voice assistant for AI coding agents. It runs in the tray and tells you, out loud, when an agent such as Claude Code or Codex has finished or needs you.
 
-**Status:** early development. Claude Code alerts, token counts, history and settings work. Codex isn't connected yet.
+**Status:** early development. Claude Code alerts, token counts, history and settings work. Codex isn't connected yet. See the [plan](docs/PLAN.md) for what comes next.
 
 ## Run it
 

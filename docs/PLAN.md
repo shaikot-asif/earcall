@@ -1,0 +1,48 @@
+# Voice Assistant for AI Coding Agents: v1 plan
+
+We build one stage at a time. Each stage ends with something you can check before the next one starts.
+
+**Progress (28 December 2026):** stages 1 to 4 are done on Windows. Stage 5 is next. Nothing has been run on macOS yet.
+
+## Changes from the handoff
+- **Claude needs no messenger.** Its hooks can now POST straight to the app over HTTP. If the app is closed, Claude carries on as normal.
+- **Codex uses hooks instead of `notify`.** Hooks also cover approval requests. Using both would alert twice.
+- **Codex setup is not quite one-click.** You must approve the new hooks once with `/hooks` in Codex.
+- **Claude tokens arrive slightly late.** The app speaks first, then shows the notification once the count is ready, usually within milliseconds.
+- **Claude totals include subagents and advisor calls.** Claude records these separately from the main count.
+- **v1 token counts are Claude only.** Codex says its transcript format may change, so its counts come later.
+- **Task duration moves into v1.** The start time comes from Claude's transcript.
+- **Clicking a notification opens the project in VS Code.** Focusing the exact terminal is hard on both systems, so it comes later.
+
+## How agents talk to the app
+- The app listens on `127.0.0.1:7777` only. The port can be changed, and every request needs a secret token.
+- Routes: `POST /v1/events/claude` and `POST /v1/events/codex`. Codex goes through a tiny forwarder command.
+- Both become one internal event: `agent, type, sessionId, project folder, message, time`, plus what is needed to look up tokens
+- Types: `started`, `done`, `needs-input`, `failed`. If Claude still has background tasks, it says so instead of "ready".
+
+## Folder structure
+- `src/main/`: `server/`, `agents/`, `alerts/`, `storage/`, `setup/`, `tray.ts`
+- `src/preload/`, `src/renderer/` (History and Settings screens), `src/shared/` (types)
+- `forwarder/` (Codex command), `tests/fixtures/` (sample events with private text removed), `resources/` (tray icons)
+
+## Libraries
+- electron-vite, React, TypeScript, Vitest, electron-builder
+- Electron's own tray and notifications, and Node's own HTTP server
+- Voice: the system voices through the Web Speech API in a hidden window, so one code path covers both systems
+- Storage: `electron-store` for settings and a JSONL file for history. No database in v1. SQLite is worth adding if we want search, date filters or charts
+
+## Stages
+1. ✅ **App shell:** tray icon, local server, notification and voice. *Done when a fake event makes it speak.*
+2. ✅ **Claude alerts:** capture real events first, then handle done, needs-input and failed. *Done when a real prompt says "Boss, your response is ready in <project>".*
+3. ✅ **Tokens, duration and history.** *Done when a prompt's count matches a manual check of its transcript.*
+4. ✅ **Settings and automatic setup:** voice, messages, per-agent on/off. Setup backs up your config, keeps existing hooks and can be undone. *Done when install then undo restores the original config.*
+   - Also added: history grouped by project with new indicators, and a midnight theme.
+5. **Codex alerts:** done and approval requests. *Done when both work from the CLI and VS Code.*
+6. **Installers:** `.exe` built on Windows, `.dmg` built on your Mac, both unsigned. *Done when both install and run.*
+
+**After v1:** Codex tokens and natural voices, spoken summaries, voice input, then voice commands sent to a chosen agent. Signing and notarization wait until public release.
+
+## Still open
+- **Tray dot:** show a dot on the tray icon when any project has something new. Suggested, not agreed yet.
+- **To check by hand:** permission alerts in the Claude VS Code extension, and clicking a notification for a project that isn't open.
+- **The app's name:** it is `Assistant` for now. The final name goes into the installers in stage 6.
