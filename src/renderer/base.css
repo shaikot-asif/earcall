@@ -1,0 +1,69 @@
+/* The app sets the color scheme from the Theme setting. Midnight is the dark one. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #07080b);
+  --raised: light-dark(#f4f6f7, #12141a);
+  --hover: light-dark(#f4f6f7, #0f1116);
+  --text: light-dark(#1b1f23, #e6e8ec);
+  --muted: light-dark(#5c6670, #8b93a1);
+  --line: light-dark(#e3e7ea, #1c1f27);
+  --control: light-dark(#b9c1c8, #323845);
+  --accent: light-dark(#0d7f76, #2dd4bf);
+  --error: light-dark(#b42318, #ff8a80);
+  font: 14px/1.45 system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+button,
+input,
+select {
+  box-sizing: border-box;
+  font: inherit;
+  accent-color: var(--accent);
+}
+
+.button,
+input[type='text'],
+select {
+  padding: 6px 10px;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--text);
+}
+
+.button {
+  padding: 6px 14px;
+}
+
+.button:hover:enabled {
+  border-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+::placeholder {
+  color: var(--muted);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.error {
+  color: var(--error);
+}

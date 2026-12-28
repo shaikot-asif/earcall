@@ -18,6 +18,7 @@ interface RawUsage {
 interface Entry {
   type?: string
   promptId?: string
+  timestamp?: string
   message?: { id?: string; usage?: RawUsage; content?: unknown }
 }
 
@@ -25,6 +26,7 @@ interface PromptRecord {
   /** Usage by message ID. A message spans several lines that repeat the same usage. */
   usage: Map<string, RawUsage>
   lastText?: string
+  startedAt?: number
   /** False if the prompt might have begun before the part that was read. */
   sawStart: boolean
 }
@@ -50,6 +52,9 @@ function collect(text: string, promptId: string, fromStart: boolean): PromptReco
     if (entry.type === 'user' && entry.promptId) {
       current = entry.promptId
       if (current !== promptId) record.sawStart = true
+      else if (record.startedAt === undefined && entry.timestamp) {
+        record.startedAt = Date.parse(entry.timestamp) || undefined
+      }
     } else if (entry.type === 'assistant' && current === promptId && entry.message) {
       const { id, usage, content } = entry.message
       if (id && usage) record.usage.set(id, usage)
@@ -101,13 +106,17 @@ export interface UsageQuery {
   promptId: string
   /** The final reply, which shows whether the transcript is up to date. */
   message?: string
-  /** When the prompt began, if known. Older subagent files are skipped. */
+}
+
+export interface PromptUsage {
+  usage?: TokenUsage
+  /** When the prompt was sent, in milliseconds since the epoch. */
   startedAt?: number
 }
 
 /** Adds up every token one prompt used, including subagents and advisor calls. */
-export async function readClaudeUsage(query: UsageQuery): Promise<TokenUsage | undefined> {
-  const { transcriptPath, promptId, message, startedAt = 0 } = query
+export async function readClaudeUsage(query: UsageQuery): Promise<PromptUsage> {
+  const { transcriptPath, promptId, message } = query
   let main = await readPrompt(transcriptPath, promptId)
   for (const delay of RETRY_DELAYS_MS) {
     if (message === undefined ? main.usage.size > 0 : main.lastText === message.trim()) break
@@ -115,11 +124,12 @@ export async function readClaudeUsage(query: UsageQuery): Promise<TokenUsage | u
     main = await readPrompt(transcriptPath, promptId)
   }
 
+  const { startedAt } = main
   const messages = new Map(main.usage)
-  for (const record of await readSubagents(transcriptPath, promptId, startedAt)) {
+  for (const record of await readSubagents(transcriptPath, promptId, startedAt ?? 0)) {
     for (const [id, usage] of record.usage) messages.set(id, usage)
   }
-  if (messages.size === 0) return undefined
+  if (messages.size === 0) return { startedAt }
 
   const total: TokenUsage = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 }
   for (const usage of messages.values()) {
@@ -127,5 +137,5 @@ export async function readClaudeUsage(query: UsageQuery): Promise<TokenUsage | u
     // The main numbers leave advisor calls out.
     for (const step of usage.iterations ?? []) if (step.type === 'advisor_message') add(total, step)
   }
-  return total
+  return { usage: total, startedAt }
 }

@@ -1,10 +1,10 @@
 import { join } from 'node:path'
 import { BrowserWindow, ipcMain } from 'electron'
-import { VOICE_CHANNELS, type VoiceStatus } from '../../shared/voice'
+import { VOICE_CHANNELS, type SpeechRequest, type VoiceStatus } from '../../shared/voice'
 import { loadPage } from '../load-page'
 
 export interface Speaker {
-  speak(text: string): void
+  speak(request: SpeechRequest): void
 }
 
 /** Speaks through the system voices, using a hidden window's Web Speech API. */
@@ -30,8 +30,8 @@ export async function createSpeaker(): Promise<Speaker> {
   await loadPage(window, 'voice.html')
 
   return {
-    speak: (text) => {
-      if (!window.isDestroyed()) window.webContents.send(VOICE_CHANNELS.speak, text)
+    speak: (request) => {
+      if (!window.isDestroyed()) window.webContents.send(VOICE_CHANNELS.speak, request)
     }
   }
 }

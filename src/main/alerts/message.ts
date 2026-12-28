@@ -1,15 +1,16 @@
-import type { Agent, AgentEvent } from '../../shared/events'
+import { AGENT_NAMES } from '../../shared/agents'
+import type { AgentEvent } from '../../shared/events'
 import { projectName } from '../../shared/project'
+import type { MessageKind } from '../../shared/settings'
 
 const MAX_BODY_LENGTH = 200
 
-export interface AlertText {
+export interface Alert {
+  /** Which spoken message to use. */
+  kind: MessageKind
   title: string
   body: string
-  spoken: string
 }
-
-const AGENT_NAMES: Record<Agent, string> = { claude: 'Claude', codex: 'Codex' }
 
 function shorten(text: string): string {
   const line = text.replace(/\s+/g, ' ').trim()
@@ -17,7 +18,7 @@ function shorten(text: string): string {
 }
 
 /** Returns null for events that should stay silent. */
-export function alertText(event: AgentEvent): AlertText | null {
+export function alertFor(event: AgentEvent): Alert | null {
   const project = projectName(event.projectDir)
   const agent = AGENT_NAMES[event.agent]
   const message = event.message && shorten(event.message)
@@ -25,29 +26,28 @@ export function alertText(event: AgentEvent): AlertText | null {
     case 'started':
       return null
     case 'done':
-      if (event.backgroundTasks) {
-        return {
-          title: `${agent} replied, with background work still running`,
-          body: message || `Still working in ${project}.`,
-          spoken: `Boss, ${agent} replied in ${project}, but background work is still running.`
-        }
-      }
-      return {
-        title: `${agent} is done`,
-        body: message || `Your response is ready in ${project}.`,
-        spoken: `Boss, your response is ready in ${project}.`
-      }
+      return event.backgroundTasks
+        ? {
+            kind: 'background',
+            title: `${agent} replied, with background work still running`,
+            body: message || `Still working in ${project}.`
+          }
+        : {
+            kind: 'done',
+            title: `${agent} is done`,
+            body: message || `Your response is ready in ${project}.`
+          }
     case 'needs-input':
       return {
+        kind: 'needsInput',
         title: `${agent} needs you`,
-        body: message || `Waiting for your input in ${project}.`,
-        spoken: `Boss, ${agent} needs your input in ${project}.`
+        body: message || `Waiting for your input in ${project}.`
       }
     case 'failed':
       return {
+        kind: 'failed',
         title: `${agent} stopped with an error`,
-        body: message || `Something went wrong in ${project}.`,
-        spoken: `Boss, ${agent} hit an error in ${project}.`
+        body: message || `Something went wrong in ${project}.`
       }
   }
 }

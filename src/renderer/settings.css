@@ -1,0 +1,65 @@
+main {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px 24px 32px;
+}
+
+section {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+section:last-child {
+  border-bottom: 0;
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+p {
+  margin: 0 0 12px;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.row > :first-child {
+  flex: 1;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.field {
+  display: block;
+  margin-top: 12px;
+}
+
+.field > span:first-child {
+  display: block;
+  margin-bottom: 4px;
+}
+
+input[type='text'],
+select {
+  width: 100%;
+  min-width: 0;
+}
+
+.connected {
+  color: var(--accent);
+}

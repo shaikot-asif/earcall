@@ -2,7 +2,7 @@
 
 A cross-platform voice assistant for AI coding agents. It runs in the tray and tells you, out loud, when an agent such as Claude Code or Codex has finished or needs you.
 
-**Status:** early development. Claude Code alerts, token counts and history work, but the hooks have to be added by hand. Codex isn't connected yet.
+**Status:** early development. Claude Code alerts, token counts, history and settings work. Codex isn't connected yet.
 
 ## Run it
 
@@ -26,32 +26,17 @@ Click a notification to open its project in VS Code.
 
 ## Connect Claude Code
 
-Automatic setup is planned. Until then, back up `~/.claude/settings.json` and add this `hooks` section. The port and token are in the app's `config.json`, which is in `%APPDATA%\assistant` on Windows and `~/Library/Application Support/assistant` on macOS.
+Choose **Settings** in the tray menu, then **Connect**. This adds hooks to `~/.claude/settings.json` and keeps your other settings and hooks. If the app is closed, Claude Code carries on as normal.
 
-```json
-{
-  "hooks": {
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "http",
-            "url": "http://127.0.0.1:7777/v1/events/claude",
-            "headers": { "Authorization": "Bearer YOUR_TOKEN" },
-            "timeout": 5
-          }
-        ]
-      }
-    ]
-  }
-}
-```
+- **Disconnect** removes only those hooks. If nothing else has changed since, the original file is restored exactly.
+- While connected, the original is kept next to it as `settings.json.assistant-backup`.
+- Claude Code reports a permission prompt about six seconds after showing it, so quick answers don't trigger an alert.
 
-Add the same entry under `UserPromptSubmit`, `StopFailure` and `Notification`. If the app is closed, Claude Code carries on as normal.
+Settings also cover the voice, its speed, the spoken messages, the theme, and turning alerts off for each agent.
 
 ## Tokens and history
 
-Each notification shows how many tokens the prompt used and how long it took. Click the tray icon, or choose **Open history** in its menu, to see past responses.
+Each notification shows how many tokens the prompt used and how long it took. Click the tray icon, or choose **Open history** in its menu, to see past responses. They are grouped by project, and a dot marks projects with responses you haven't seen. Expanding a project or clicking its notification marks it as seen.
 
 - Totals include cached input, which costs far less than new input. The history lists it separately.
 - Subagent and advisor tokens are included. Work that a background subagent does after the response has finished is not.

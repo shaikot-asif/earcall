@@ -13,7 +13,13 @@ beforeEach(async () => {
 })
 afterEach(() => rm(dir, { recursive: true }))
 
-const user = (promptId: string) => ({ type: 'user', promptId, message: { content: 'hi' } })
+const START = '2026-12-28T09:00:00.000Z'
+const user = (promptId: string, timestamp = START) => ({
+  type: 'user',
+  promptId,
+  timestamp,
+  message: { content: 'hi' }
+})
 const assistant = (id: string, output: number, text?: string, extra = {}) => ({
   type: 'assistant',
   message: {
@@ -39,17 +45,15 @@ test('counts only the given prompt, and each message once', async () => {
       user('p2'),
       assistant('m2', 5),
       assistant('m2', 5),
-      user('p2'), // A tool result.
+      user('p2', '2026-12-28T09:05:00.000Z'), // A tool result.
       assistant('m3', 7, 'finished'),
       user('p3'),
       assistant('m4', 1000, 'later')
     )
   )
   expect(await readClaudeUsage({ transcriptPath, promptId: 'p2', message: 'finished' })).toEqual({
-    input: 2,
-    output: 12,
-    cacheWrite: 20,
-    cacheRead: 200
+    usage: { input: 2, output: 12, cacheWrite: 20, cacheRead: 200 },
+    startedAt: Date.parse(START)
   })
 })
 
@@ -63,11 +67,8 @@ test('adds advisor calls and subagents', async () => {
   await mkdir(subagents, { recursive: true })
   await writeFile(join(subagents, 'agent-a.jsonl'), jsonl(user('p1'), assistant('s1', 40, 'sub')))
   await writeFile(join(subagents, 'agent-b.jsonl'), jsonl(user('p0'), assistant('s2', 999, 'old')))
-  expect(await readClaudeUsage({ transcriptPath, promptId: 'p1', message: 'ok' })).toEqual({
-    input: 52,
-    output: 75,
-    cacheWrite: 20,
-    cacheRead: 200
+  expect(await readClaudeUsage({ transcriptPath, promptId: 'p1', message: 'ok' })).toMatchObject({
+    usage: { input: 52, output: 75, cacheWrite: 20, cacheRead: 200 }
   })
 })
 
@@ -76,7 +77,7 @@ test('waits for a reply that is written late', async () => {
   setTimeout(() => {
     void writeFile(transcriptPath, jsonl(user('p1'), assistant('m1', 5), assistant('m2', 6, 'ok')))
   }, 80)
-  const usage = await readClaudeUsage({ transcriptPath, promptId: 'p1', message: 'ok' })
+  const { usage } = await readClaudeUsage({ transcriptPath, promptId: 'p1', message: 'ok' })
   expect(usage?.output).toBe(11)
 })
 
@@ -86,7 +87,7 @@ test('reads further back when a prompt is larger than the first read', async () 
     transcriptPath,
     jsonl(user('p0'), user('p1'), assistant('m1', 5), filler, user('p1'), assistant('m2', 6, 'ok'))
   )
-  const usage = await readClaudeUsage({ transcriptPath, promptId: 'p1', message: 'ok' })
+  const { usage } = await readClaudeUsage({ transcriptPath, promptId: 'p1', message: 'ok' })
   expect(usage?.output).toBe(11)
 })
 

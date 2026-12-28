@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
-import { alertText } from '../src/main/alerts/message'
+import { alertFor } from '../src/main/alerts/message'
 import type { AgentEvent } from '../src/shared/events'
 import { projectName } from '../src/shared/project'
+import { cleanSettings, DEFAULT_SETTINGS, fillMessage } from '../src/shared/settings'
 
 const event: AgentEvent = {
   agent: 'claude',
@@ -17,26 +18,44 @@ test.each([
   ['/', '/']
 ])('names the project for %s', (dir, name) => expect(projectName(dir)).toBe(name))
 
-test('speaks the done message', () => {
-  expect(alertText(event)?.spoken).toBe('Boss, your response is ready in my-app.')
-})
+const names = { agent: 'Codex', project: 'my-app' }
 
-test('names the agent that needs input', () => {
-  expect(alertText({ ...event, agent: 'codex', type: 'needs-input' })?.spoken).toBe(
+test('speaks the default messages', () => {
+  expect(fillMessage(DEFAULT_SETTINGS, 'done', names)).toBe('Boss, your response is ready in my-app.')
+  expect(fillMessage(DEFAULT_SETTINGS, 'needsInput', names)).toBe(
     'Boss, Codex needs your input in my-app.'
   )
 })
 
+test('speaks a custom message, and the default when it is blank', () => {
+  const messages = { ...DEFAULT_SETTINGS.messages, done: '{agent}: {project}, {project} {other}', failed: '  ' }
+  const settings = { ...DEFAULT_SETTINGS, messages }
+  expect(fillMessage(settings, 'done', { agent: 'Codex', project: '$& {agent}' })).toBe(
+    'Codex: $& {agent}, $& {agent} {other}'
+  )
+  expect(fillMessage(settings, 'failed', names)).toBe('Boss, Codex hit an error in my-app.')
+})
+
+test('repairs damaged settings', () => {
+  expect(cleanSettings(undefined)).toEqual(DEFAULT_SETTINGS)
+  const cleaned = cleanSettings({ agents: { codex: false, claude: 'x' }, voice: { rate: 99 }, messages: { done: 5 } })
+  expect(cleaned.agents).toEqual({ claude: true, codex: false })
+  expect(cleanSettings({ theme: 'pink' }).theme).toBe('dark')
+  expect(cleanSettings({ theme: 'light' }).theme).toBe('light')
+  expect(cleaned.voice.rate).toBe(2)
+  expect(cleaned.messages.done).toBe('')
+})
+
 test('stays silent when a prompt starts', () => {
-  expect(alertText({ ...event, type: 'started' })).toBeNull()
+  expect(alertFor({ ...event, type: 'started' })).toBeNull()
 })
 
 test('says when background work is still running', () => {
-  expect(alertText({ ...event, backgroundTasks: 1 })?.spoken).toContain('still running')
+  expect(alertFor({ ...event, backgroundTasks: 1 })?.kind).toBe('background')
 })
 
 test('shortens a long reply to one line', () => {
-  const body = alertText({ ...event, message: `First\n\n${'word '.repeat(100)}` })?.body ?? ''
+  const body = alertFor({ ...event, message: `First\n\n${'word '.repeat(100)}` })?.body ?? ''
   expect(body).toMatch(/^First word .*…$/)
   expect(body.length).toBeLessThanOrEqual(200)
 })

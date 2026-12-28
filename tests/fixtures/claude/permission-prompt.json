@@ -1,0 +1,9 @@
+{
+  "session_id": "00000000-0000-4000-8000-000000000001",
+  "transcript_path": "C:\\Users\\me\\.claude\\projects\\C--work-my-app\\session.jsonl",
+  "cwd": "C:\\work\\my-app",
+  "prompt_id": "00000000-0000-4000-8000-000000000002",
+  "hook_event_name": "Notification",
+  "message": "Claude needs your permission",
+  "notification_type": "permission_prompt"
+}

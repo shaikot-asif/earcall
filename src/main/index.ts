@@ -1,15 +1,20 @@
 import { join } from 'node:path'
-import { app, type Tray } from 'electron'
+import { app, ipcMain, type Tray } from 'electron'
 import type { AgentEvent } from '../shared/events'
+import { HISTORY_CHANNELS, type HistoryData } from '../shared/history'
+import { projectKey } from '../shared/project'
 import { readClaudeUsage } from './agents/claude/usage'
 import { notify } from './alerts/notifier'
 import { openInEditor } from './alerts/open-project'
 import { createSpeaker } from './alerts/speaker'
 import { createEventHandler } from './event-handler'
-import { createHistoryWindow } from './history-window'
+import { createPageWindow } from './page-window'
 import { startEventServer, type EventServer } from './server/server'
+import { handleSettings } from './settings-ipc'
+import { createClaudeSetup } from './setup/claude'
 import { openHistory } from './storage/history'
-import { loadSettings } from './storage/settings'
+import { openSeen } from './storage/seen'
+import { openSettings } from './storage/settings'
 import { createTray } from './tray'
 
 // Keeps the tray icon from being garbage collected.
@@ -24,19 +29,53 @@ async function main(): Promise<void> {
     app.setAppUserModelId(app.isPackaged ? 'com.shaikot-asif.assistant' : process.execPath)
   }
 
-  const settings = loadSettings()
+  const settings = openSettings()
+  const { port, token } = settings
   const speaker = await createSpeaker()
+  const speak = (text: string): void => {
+    const { uri, rate } = settings.get().voice
+    speaker.speak({ text, voiceUri: uri, rate })
+  }
+
   const history = openHistory(join(app.getPath('userData'), 'history.jsonl'))
-  const historyWindow = createHistoryWindow(history)
+  const seen = openSeen()
+  const historyWindow = createPageWindow('history', {
+    width: 1000,
+    height: 560,
+    minWidth: 860,
+    minHeight: 320
+  })
+  const markSeen = (key?: string): void => {
+    seen.mark(key)
+    historyWindow.send(HISTORY_CHANNELS.changed)
+  }
+  ipcMain.handle(
+    HISTORY_CHANNELS.load,
+    async (): Promise<HistoryData> => ({ entries: await history.list(), seen: seen.get() })
+  )
+  ipcMain.handle(HISTORY_CHANNELS.markSeen, (_event, key?: string) => markSeen(key))
+
+  const settingsWindow = createPageWindow('settings', {
+    width: 640,
+    height: 760,
+    minWidth: 420,
+    minHeight: 320
+  })
+  handleSettings(settings, createClaudeSetup({ port, token }), speak)
   app.on('second-instance', () => historyWindow.open())
 
   const handle = createEventHandler({
-    speak: speaker.speak,
-    notify: (title, body, projectDir) => notify(title, body, () => void openInEditor(projectDir)),
+    settings: settings.get,
+    speak,
+    notify: (title, body, projectDir) =>
+      notify(title, body, () => {
+        markSeen(projectKey(projectDir))
+        void openInEditor(projectDir)
+      }),
     readUsage: readClaudeUsage,
     addHistory: async (entry) => {
       await history.add(entry)
-      historyWindow.added(entry)
+      historyWindow.send(HISTORY_CHANNELS.changed)
     }
   })
   const onEvent = (event: AgentEvent): void => {
@@ -46,11 +85,11 @@ async function main(): Promise<void> {
 
   let status: string
   try {
-    server = await startEventServer({ ...settings, onEvent })
+    server = await startEventServer({ port, token, onEvent })
     status = `Listening on port ${server.port}`
   } catch (error) {
     const inUse = (error as NodeJS.ErrnoException).code === 'EADDRINUSE'
-    status = inUse ? `Port ${settings.port} is already in use` : 'Could not start the local server'
+    status = inUse ? `Port ${port} is already in use` : 'Could not start the local server'
     console.error('[server] failed to start:', error)
     notify('Assistant cannot receive alerts', status)
   }
@@ -59,8 +98,9 @@ async function main(): Promise<void> {
   tray = createTray({
     status,
     onOpenHistory: historyWindow.open,
+    onOpenSettings: settingsWindow.open,
     onTestAlert: () => {
-      speaker.speak('Boss, this is a test alert.')
+      speak('Boss, this is a test alert.')
       notify('Test alert', 'Assistant can reach you.')
     }
   })

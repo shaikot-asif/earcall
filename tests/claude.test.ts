@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { parseClaudeEvent } from '../src/main/agents/claude/parse'
+import permissionPrompt from './fixtures/claude/permission-prompt.json'
 import promptSubmit from './fixtures/claude/prompt-submit.json'
 import stopBackground from './fixtures/claude/stop-background.json'
 import stopFailure from './fixtures/claude/stop-failure.json'
@@ -39,22 +40,15 @@ test('reads a failed response', () => {
   })
 })
 
-// Written from the hooks documentation, not captured.
-const notification = {
-  session_id: 's1',
-  cwd: '/work/my-app',
-  hook_event_name: 'Notification',
-  message: 'Claude needs your permission'
-}
-
 test('alerts when Claude is waiting for permission', () => {
-  expect(
-    parseClaudeEvent({ ...notification, notification_type: 'permission_prompt' })
-  ).toMatchObject({ type: 'needs-input', message: 'Claude needs your permission' })
+  expect(parseClaudeEvent(permissionPrompt)).toMatchObject({
+    type: 'needs-input',
+    message: 'Claude needs your permission'
+  })
 })
 
 test.each(['idle_prompt', 'auth_success', undefined])('ignores notification %s', (type) => {
-  expect(parseClaudeEvent({ ...notification, notification_type: type })).toBeNull()
+  expect(parseClaudeEvent({ ...permissionPrompt, notification_type: type })).toBeNull()
 })
 
 test('ignores subagents finishing', () => {
