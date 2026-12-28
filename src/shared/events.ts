@@ -11,6 +11,8 @@ export interface AgentEvent {
   sessionId: string
   projectDir: string
   message?: string
+  /** Background tasks still running when the agent finished its response. */
+  backgroundTasks?: number
   /** When the app received the event, in milliseconds since the epoch. */
   time: number
 }

@@ -2,8 +2,15 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { parseAgentEvent, type AgentEvent } from '../../shared/events'
+import { parseClaudeEvent } from '../agents/claude/parse'
 
-const MAX_BODY_BYTES = 1024 * 1024
+const MAX_BODY_BYTES = 10 * 1024 * 1024
+
+/** Each route turns a request body into an event, or null if the app doesn't need it. */
+const ROUTES = new Map<string, (body: unknown) => AgentEvent | null>([
+  ['/v1/events/test', (body) => parseAgentEvent(body)],
+  ['/v1/events/claude', (body) => parseClaudeEvent(body)]
+])
 
 export interface EventServerOptions {
   port: number
@@ -52,14 +59,14 @@ function reply(res: ServerResponse, status: number, body: object): void {
 
 /** Listens on 127.0.0.1 only. Rejects if the port is taken. */
 export async function startEventServer(options: EventServerOptions): Promise<EventServer> {
-  async function handle(req: IncomingMessage): Promise<AgentEvent> {
+  async function handle(req: IncomingMessage): Promise<AgentEvent | null> {
     if (!isAuthorized(req, options.token)) throw new HttpError(401, 'missing or wrong token')
-    // The Claude and Codex routes arrive with their own payload parsers in later stages.
-    if (req.url !== '/v1/events/test') throw new HttpError(404, 'not found')
+    const parse = ROUTES.get(req.url ?? '')
+    if (!parse) throw new HttpError(404, 'not found')
     if (req.method !== 'POST') throw new HttpError(405, 'use POST')
     const body = await readJson(req)
     try {
-      return parseAgentEvent(body)
+      return parse(body)
     } catch (error) {
       throw new HttpError(400, (error as Error).message)
     }
@@ -68,8 +75,10 @@ export async function startEventServer(options: EventServerOptions): Promise<Eve
   const server: Server = createServer((req, res) => {
     handle(req).then(
       (event) => {
-        // Answer first: an agent must never wait for an alert.
-        reply(res, 202, { accepted: true })
+        // Answer first: an agent must never wait for an alert. The reply is empty because
+        // Claude would read a body as instructions from the hook.
+        res.writeHead(204).end()
+        if (!event) return
         try {
           options.onEvent(event)
         } catch (error) {

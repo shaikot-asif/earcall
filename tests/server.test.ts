@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import claudeStop from './fixtures/claude/stop.json'
 import { startEventServer, type EventServer } from '../src/main/server/server'
 
 const token = 'secret'
@@ -22,7 +23,7 @@ function send(body: string, init: RequestInit = {}, path = '/v1/events/test'): P
 }
 
 test('accepts a valid event and passes it on', async () => {
-  expect((await send(JSON.stringify(event))).status).toBe(202)
+  expect((await send(JSON.stringify(event))).status).toBe(204)
   expect(onEvent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(event))
 })
 
@@ -43,8 +44,21 @@ test.each([
   expect(onEvent).not.toHaveBeenCalled()
 })
 
+test('accepts Claude events with an empty reply', async () => {
+  const response = await send(JSON.stringify(claudeStop), {}, '/v1/events/claude')
+  expect(response.status).toBe(204)
+  expect(await response.text()).toBe('')
+  expect(onEvent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ type: 'done' }))
+})
+
+test('accepts but ignores Claude events it does not need', async () => {
+  const body = JSON.stringify({ ...claudeStop, hook_event_name: 'SessionEnd' })
+  expect((await send(body, {}, '/v1/events/claude')).status).toBe(204)
+  expect(onEvent).not.toHaveBeenCalled()
+})
+
 test('rejects an oversized body', async () => {
-  expect((await send('x'.repeat(1024 * 1024 + 1))).status).toBe(413)
+  expect((await send('x'.repeat(10 * 1024 * 1024 + 1))).status).toBe(413)
 })
 
 test('rejects unknown paths and methods', async () => {
@@ -57,8 +71,8 @@ test('keeps running when the event handler throws', async () => {
   onEvent.mockImplementationOnce(() => {
     throw new Error('boom')
   })
-  expect((await send(JSON.stringify(event))).status).toBe(202)
-  expect((await send(JSON.stringify(event))).status).toBe(202)
+  expect((await send(JSON.stringify(event))).status).toBe(204)
+  expect((await send(JSON.stringify(event))).status).toBe(204)
   log.mockRestore()
 })
 

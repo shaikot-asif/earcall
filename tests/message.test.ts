@@ -29,3 +29,13 @@ test('names the agent that needs input', () => {
 test('stays silent when a prompt starts', () => {
   expect(alertText({ ...event, type: 'started' })).toBeNull()
 })
+
+test('says when background work is still running', () => {
+  expect(alertText({ ...event, backgroundTasks: 1 })?.spoken).toContain('still running')
+})
+
+test('shortens a long reply to one line', () => {
+  const body = alertText({ ...event, message: `First\n\n${'word '.repeat(100)}` })?.body ?? ''
+  expect(body).toMatch(/^First word .*…$/)
+  expect(body.length).toBeLessThanOrEqual(200)
+})

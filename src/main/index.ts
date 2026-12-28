@@ -2,6 +2,7 @@ import { app, type Tray } from 'electron'
 import type { AgentEvent } from '../shared/events'
 import { alertText } from './alerts/message'
 import { notify } from './alerts/notifier'
+import { openInEditor } from './alerts/open-project'
 import { createSpeaker, type Speaker } from './alerts/speaker'
 import { startEventServer, type EventServer } from './server/server'
 import { loadSettings } from './storage/settings'
@@ -15,7 +16,7 @@ function handleEvent(event: AgentEvent, speaker: Speaker): void {
   console.log(`[event] ${event.agent} ${event.type}`)
   const text = alertText(event)
   if (!text) return
-  notify(text.title, text.body)
+  notify(text.title, text.body, () => void openInEditor(event.projectDir))
   speaker.speak(text.spoken)
 }
 
@@ -53,7 +54,7 @@ async function main(): Promise<void> {
           agent: 'claude',
           type: 'done',
           sessionId: 'tray-test',
-          projectDir: 'Assistant',
+          projectDir: app.getAppPath(),
           time: Date.now()
         },
         speaker
