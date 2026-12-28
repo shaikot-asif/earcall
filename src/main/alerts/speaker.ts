@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { BrowserWindow, ipcMain } from 'electron'
 import { VOICE_CHANNELS, type VoiceStatus } from '../../shared/voice'
+import { loadPage } from '../load-page'
 
 export interface Speaker {
   speak(text: string): void
@@ -26,9 +27,7 @@ export async function createSpeaker(): Promise<Speaker> {
     else console.log(line)
   })
 
-  const devUrl = process.env['ELECTRON_RENDERER_URL']
-  if (devUrl) await window.loadURL(`${devUrl}/voice.html`)
-  else await window.loadFile(join(import.meta.dirname, '../renderer/voice.html'))
+  await loadPage(window, 'voice.html')
 
   return {
     speak: (text) => {

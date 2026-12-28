@@ -2,7 +2,7 @@
 
 A cross-platform voice assistant for AI coding agents. It runs in the tray and tells you, out loud, when an agent such as Claude Code or Codex has finished or needs you.
 
-**Status:** early development. Claude Code alerts work, but its hooks have to be added by hand. Codex isn't connected yet.
+**Status:** early development. Claude Code alerts, token counts and history work, but the hooks have to be added by hand. Codex isn't connected yet.
 
 ## Run it
 
@@ -48,6 +48,14 @@ Automatic setup is planned. Until then, back up `~/.claude/settings.json` and ad
 ```
 
 Add the same entry under `UserPromptSubmit`, `StopFailure` and `Notification`. If the app is closed, Claude Code carries on as normal.
+
+## Tokens and history
+
+Each notification shows how many tokens the prompt used and how long it took. Click the tray icon, or choose **Open history** in its menu, to see past responses.
+
+- Totals include cached input, which costs far less than new input. The history lists it separately.
+- Subagent and advisor tokens are included. Work that a background subagent does after the response has finished is not.
+- History is kept in `history.jsonl`, next to `config.json`. It holds times, project folders and token counts, never prompts or replies.
 
 ## Checks
 

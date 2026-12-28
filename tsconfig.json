@@ -2,6 +2,7 @@
   "compilerOptions": {
     "target": "ES2023",
     "module": "ESNext",
+    "jsx": "react-jsx",
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "lib": ["ES2023", "DOM"],

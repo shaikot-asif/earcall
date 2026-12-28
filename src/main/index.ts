@@ -1,24 +1,20 @@
+import { join } from 'node:path'
 import { app, type Tray } from 'electron'
 import type { AgentEvent } from '../shared/events'
-import { alertText } from './alerts/message'
+import { readClaudeUsage } from './agents/claude/usage'
 import { notify } from './alerts/notifier'
 import { openInEditor } from './alerts/open-project'
-import { createSpeaker, type Speaker } from './alerts/speaker'
+import { createSpeaker } from './alerts/speaker'
+import { createEventHandler } from './event-handler'
+import { createHistoryWindow } from './history-window'
 import { startEventServer, type EventServer } from './server/server'
+import { openHistory } from './storage/history'
 import { loadSettings } from './storage/settings'
 import { createTray } from './tray'
 
 // Keeps the tray icon from being garbage collected.
 let tray: Tray | undefined
 let server: EventServer | undefined
-
-function handleEvent(event: AgentEvent, speaker: Speaker): void {
-  console.log(`[event] ${event.agent} ${event.type}`)
-  const text = alertText(event)
-  if (!text) return
-  notify(text.title, text.body, () => void openInEditor(event.projectDir))
-  speaker.speak(text.spoken)
-}
 
 async function main(): Promise<void> {
   await app.whenReady()
@@ -30,13 +26,27 @@ async function main(): Promise<void> {
 
   const settings = loadSettings()
   const speaker = await createSpeaker()
+  const history = openHistory(join(app.getPath('userData'), 'history.jsonl'))
+  const historyWindow = createHistoryWindow(history)
+  app.on('second-instance', () => historyWindow.open())
+
+  const handle = createEventHandler({
+    speak: speaker.speak,
+    notify: (title, body, projectDir) => notify(title, body, () => void openInEditor(projectDir)),
+    readUsage: readClaudeUsage,
+    addHistory: async (entry) => {
+      await history.add(entry)
+      historyWindow.added(entry)
+    }
+  })
+  const onEvent = (event: AgentEvent): void => {
+    console.log(`[event] ${event.agent} ${event.type}`)
+    handle(event).catch((error: unknown) => console.error('[event] failed:', error))
+  }
 
   let status: string
   try {
-    server = await startEventServer({
-      ...settings,
-      onEvent: (event) => handleEvent(event, speaker)
-    })
+    server = await startEventServer({ ...settings, onEvent })
     status = `Listening on port ${server.port}`
   } catch (error) {
     const inUse = (error as NodeJS.ErrnoException).code === 'EADDRINUSE'
@@ -48,17 +58,11 @@ async function main(): Promise<void> {
 
   tray = createTray({
     status,
-    onTestAlert: () =>
-      handleEvent(
-        {
-          agent: 'claude',
-          type: 'done',
-          sessionId: 'tray-test',
-          projectDir: app.getAppPath(),
-          time: Date.now()
-        },
-        speaker
-      )
+    onOpenHistory: historyWindow.open,
+    onTestAlert: () => {
+      speaker.speak('Boss, this is a test alert.')
+      notify('Test alert', 'Assistant can reach you.')
+    }
   })
 }
 

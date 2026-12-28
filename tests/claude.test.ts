@@ -6,7 +6,14 @@ import stopFailure from './fixtures/claude/stop-failure.json'
 import stop from './fixtures/claude/stop.json'
 
 // The fixtures are real Claude Code payloads with IDs and paths replaced.
-const base = { agent: 'claude', sessionId: stop.session_id, projectDir: stop.cwd, time: 5 }
+const base = {
+  agent: 'claude',
+  sessionId: stop.session_id,
+  projectDir: stop.cwd,
+  promptId: stop.prompt_id,
+  transcriptPath: stop.transcript_path,
+  time: 5
+}
 
 test('reads a submitted prompt, without keeping its text', () => {
   expect(parseClaudeEvent(promptSubmit, 5)).toEqual({ ...base, type: 'started' })

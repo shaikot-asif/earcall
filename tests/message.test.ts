@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
-import { alertText, projectName } from '../src/main/alerts/message'
+import { alertText } from '../src/main/alerts/message'
 import type { AgentEvent } from '../src/shared/events'
+import { projectName } from '../src/shared/project'
 
 const event: AgentEvent = {
   agent: 'claude',

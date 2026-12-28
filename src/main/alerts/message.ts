@@ -1,4 +1,5 @@
 import type { Agent, AgentEvent } from '../../shared/events'
+import { projectName } from '../../shared/project'
 
 const MAX_BODY_LENGTH = 200
 
@@ -9,11 +10,6 @@ export interface AlertText {
 }
 
 const AGENT_NAMES: Record<Agent, string> = { claude: 'Claude', codex: 'Codex' }
-
-/** Last folder name, for Windows and macOS paths alike. */
-export function projectName(dir: string): string {
-  return dir.split(/[\\/]+/).filter(Boolean).at(-1) ?? dir
-}
 
 function shorten(text: string): string {
   const line = text.replace(/\s+/g, ' ').trim()

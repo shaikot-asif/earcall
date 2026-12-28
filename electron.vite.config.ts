@@ -8,7 +8,7 @@ export default defineConfig({
   preload: {
     build: {
       rollupOptions: {
-        input: 'src/preload/voice.ts',
+        input: ['src/preload/voice.ts', 'src/preload/history.ts'],
         // Sandboxed preload scripts must be CommonJS.
         output: { format: 'cjs', entryFileNames: '[name].cjs' }
       }
@@ -16,6 +16,13 @@ export default defineConfig({
   },
   renderer: {
     root: 'src/renderer',
-    build: { rollupOptions: { input: resolve('src/renderer/voice.html') } }
+    build: {
+      rollupOptions: {
+        input: {
+          voice: resolve('src/renderer/voice.html'),
+          history: resolve('src/renderer/history.html')
+        }
+      }
+    }
   }
 })

@@ -23,7 +23,14 @@ export function parseClaudeEvent(body: unknown, now = Date.now()): AgentEvent | 
   const sessionId = text(hook['session_id'])
   const projectDir = text(hook['cwd'])
   if (!sessionId || !projectDir) throw new Error('session_id and cwd are required')
-  const base = { agent: 'claude', sessionId, projectDir, time: now } as const
+  const base = {
+    agent: 'claude',
+    sessionId,
+    projectDir,
+    time: now,
+    promptId: text(hook['prompt_id']),
+    transcriptPath: text(hook['transcript_path'])
+  } as const
 
   switch (hook['hook_event_name']) {
     case 'UserPromptSubmit':

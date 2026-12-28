@@ -3,10 +3,11 @@ import { app, Menu, nativeImage, Tray } from 'electron'
 
 export interface TrayOptions {
   status: string
+  onOpenHistory: () => void
   onTestAlert: () => void
 }
 
-export function createTray({ status, onTestAlert }: TrayOptions): Tray {
+export function createTray({ status, onOpenHistory, onTestAlert }: TrayOptions): Tray {
   const isMac = process.platform === 'darwin'
   const file = isMac ? 'tray-mac.png' : 'tray.png'
   const icon = nativeImage.createFromPath(join(app.getAppPath(), 'resources', file))
@@ -19,10 +20,13 @@ export function createTray({ status, onTestAlert }: TrayOptions): Tray {
     Menu.buildFromTemplate([
       { label: status, enabled: false },
       { type: 'separator' },
+      { label: 'Open history', click: onOpenHistory },
       { label: 'Send test alert', click: onTestAlert },
       { type: 'separator' },
       { label: 'Quit', click: () => app.quit() }
     ])
   )
+  // On macOS a click opens the menu instead.
+  if (!isMac) tray.on('click', onOpenHistory)
   return tray
 }

@@ -13,6 +13,10 @@ export interface AgentEvent {
   message?: string
   /** Background tasks still running when the agent finished its response. */
   backgroundTasks?: number
+  /** Identifies the prompt this event belongs to. */
+  promptId?: string
+  /** The agent's own session log, used to count tokens. */
+  transcriptPath?: string
   /** When the app received the event, in milliseconds since the epoch. */
   time: number
 }
