@@ -45,6 +45,8 @@ Choose **Connect** under Codex in Settings, then **Approve in Codex**. VS Code o
 
 Settings also cover the voice, its speed, the spoken messages, the theme, and turning alerts off for each agent.
 
+EarCall starts with the computer once it is installed, and waits in the tray. You can turn that off in Settings. Closing the window leaves it running; choose **Quit** in the tray menu to stop it.
+
 ## Tokens and history
 
 Each notification shows how many tokens the prompt used and how long it took. Click the tray icon, or choose **Open history** in its menu, to see past responses. They are grouped by project, and a dot marks projects with responses you haven't seen. Expanding a project or clicking its notification marks it as seen.

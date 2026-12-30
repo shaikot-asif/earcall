@@ -1,7 +1,7 @@
 {
   "name": "earcall",
   "productName": "EarCall",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Your AI agents call you when they're done",
   "author": "Shaikot Ahmed Asif",

@@ -14,6 +14,7 @@ import { startOnFreePort, type EventServer } from './server/server'
 import { handleSettings } from './settings-ipc'
 import { createClaudeSetup } from './setup/claude'
 import { createCodexSetup } from './setup/codex'
+import { getStartup, setStartup, startedAtLogin } from './startup'
 import { openHistory } from './storage/history'
 import { openSeen } from './storage/seen'
 import { openSettings } from './storage/settings'
@@ -111,8 +112,12 @@ async function main(): Promise<void> {
     }
   })
 
-  // Someone who is already connected doesn't need the introduction.
-  if (settings.isFirstRun() && (await claude.status()).state === 'disconnected') appWindow.open('welcome')
+  // On by default once installed. After that, the choice in Settings stands.
+  if (getStartup().available && settings.isFirst('startupChosen')) setStartup(true)
+
+  // Stay in the tray when the computer starts the app. Otherwise show that it is running.
+  if (startedAtLogin()) return
+  appWindow.open(settings.isFirst('welcomeShown') ? 'welcome' : 'history')
 }
 
 /** Run by the Windows uninstaller. Settings and history are kept. */
@@ -121,7 +126,7 @@ async function uninstall(): Promise<void> {
   await createClaudeSetup(options).disconnect()
   const approved = { get: () => false, set: () => {} }
   await createCodexSetup({ ...options, scriptDir: app.getPath('userData'), approved }).disconnect()
-  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: false })
+  setStartup(false)
 }
 
 // Windows needs an app ID to show notifications, and names the startup entry after it. Unpackaged apps
