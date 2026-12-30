@@ -6,8 +6,6 @@ import type { Connection } from '../../shared/settings'
 import { createHooksFile, type AgentSetup } from './hooks-file'
 
 const SCRIPT = 'earcall-codex-hook'
-/** Also matches the name from before the app was renamed. */
-const OUR_SCRIPT = /(earcall|assistant)-codex-hook\./
 
 /**
  * Codex hooks can only run a command, so a small script passes each message on with curl, which
@@ -74,7 +72,7 @@ export function createCodexSetup(options: CodexSetupOptions): CodexSetup {
     hook,
     events,
     isOurs: ({ type, command }) =>
-      type === 'command' && typeof command === 'string' && OUR_SCRIPT.test(command)
+      type === 'command' && typeof command === 'string' && command.includes(`${SCRIPT}.`)
   })
 
   async function writeScript(): Promise<void> {

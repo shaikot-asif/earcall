@@ -15,7 +15,6 @@ import { handleSettings } from './settings-ipc'
 import { createClaudeSetup } from './setup/claude'
 import { createCodexSetup } from './setup/codex'
 import { openHistory } from './storage/history'
-import { copyOldData } from './storage/old-data'
 import { openSeen } from './storage/seen'
 import { openSettings } from './storage/settings'
 import { createTray } from './tray'
@@ -27,7 +26,6 @@ let server: EventServer | undefined
 async function main(): Promise<void> {
   await app.whenReady()
   app.dock?.hide()
-  await copyOldData(join(app.getPath('appData'), 'assistant'), app.getPath('userData'))
   const settings = openSettings()
   const { token } = settings
   const speaker = await createSpeaker()

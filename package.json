@@ -3,7 +3,7 @@
   "productName": "EarCall",
   "version": "0.1.0",
   "private": true,
-  "description": "Cross-platform voice assistant for AI coding agents",
+  "description": "Your AI agents call you when they're done",
   "author": "Shaikot Ahmed Asif",
   "license": "MIT",
   "type": "module",

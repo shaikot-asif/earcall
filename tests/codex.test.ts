@@ -56,7 +56,7 @@ const readHooks = async () => JSON.parse(await readFile(path, 'utf8')).hooks
 beforeEach(async () => {
   isApproved = false
   // The space checks quoting. macOS keeps app data in "Application Support".
-  dir = await mkdtemp(join(tmpdir(), 'assistant codex-'))
+  dir = await mkdtemp(join(tmpdir(), 'earcall codex-'))
   scriptDir = join(dir, 'app data')
   path = join(dir, 'codex', 'hooks.json')
   await mkdir(scriptDir)
@@ -113,27 +113,17 @@ test("notices the approval in Codex's settings", async () => {
 
   // Fingerprints Codex itself stored for this exact command.
   const command =
-    'C:\\WINDOWS\\System32\\cmd.exe /d /c "C:\\Users\\user\\AppData\\Roaming\\assistant\\assistant-codex-hook.cmd"'
+    'C:\\WINDOWS\\System32\\cmd.exe /d /c "C:\\Users\\user\\AppData\\Roaming\\EarCall\\earcall-codex-hook.cmd"'
   const fingerprint = (event_name: string, line: string) =>
     createHash('sha256')
       .update(JSON.stringify({ event_name, hooks: [{ async: false, command: line, timeout: 5, type: 'command' }] }))
       .digest('hex')
-  expect(fingerprint('stop', command)).toBe('0f10de89e3e33e04d40717076d6b0e168109159fd036c33a8c2a05cbaeea68f5')
+  expect(fingerprint('stop', command)).toBe('d017094fdafa1d814335162928e09e7e34b542750a4d8a480240396f79bff93e')
 
   const ours = (await readHooks()).Stop[0].hooks[0].command
   const events = ['user_prompt_submit', 'stop', 'permission_request']
   await writeFile(config, events.map((event) => `trusted_hash = "sha256:${fingerprint(event, ours)}"`).join('\n'))
   expect((await setup.status()).state).toBe('approved')
-})
-
-test('offers an update when the script has its old name', async () => {
-  await create().connect()
-  const text = await readFile(path, 'utf8')
-  await writeFile(path, text.replaceAll('earcall-codex-hook', 'assistant-codex-hook'))
-  isApproved = true
-  expect((await create().status()).state).toBe('outdated')
-  expect((await create().connect()).state).toBe('unapproved')
-  expect((await readHooks()).Stop).toHaveLength(1)
 })
 
 test('does nothing until connected, and explains when Codex is missing', async () => {
