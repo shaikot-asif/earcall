@@ -36,7 +36,7 @@ That is the whole app. Everything else supports this path.
 | Claude's hook | Our event | What you get |
 | --- | --- | --- |
 | `UserPromptSubmit` | `started` | Nothing. The app only notes the time |
-| `Stop` | `done` | "Boss, your response is ready…" |
+| `Stop` | `done` | "Boss, your Claude response is ready…" |
 | `StopFailure` | `failed` | "Boss, Claude hit an error…" |
 | `Notification` | `needs-input` | "Boss, Claude needs your input…" |
 

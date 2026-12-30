@@ -35,7 +35,7 @@ export function alertFor(event: AgentEvent): Alert | null {
         : {
             kind: 'done',
             title: `${agent} is done`,
-            body: message || `Your response is ready in ${project}.`
+            body: message || `Your ${agent} response is ready in ${project}.`
           }
     case 'needs-input':
       return {

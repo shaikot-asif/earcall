@@ -60,7 +60,8 @@ select {
   min-width: 0;
 }
 
-.unapproved {
+.unapproved,
+.approved {
   color: var(--warning);
 }
 

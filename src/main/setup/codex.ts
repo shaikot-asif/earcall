@@ -1,4 +1,4 @@
-import { stat, writeFile } from 'node:fs/promises'
+import { readFile, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { Connection } from '../../shared/settings'
@@ -34,6 +34,31 @@ export function codexHooksPath(): string {
   return join(process.env['CODEX_HOME'] || join(homedir(), '.codex'), 'hooks.json')
 }
 
+/**
+ * Whether Codex's own settings list these hooks as trusted. Only used to tell the user which step is
+ * next, so anything unexpected counts as no. This app never writes there: approving is up to the user.
+ */
+async function isTrusted(hooksPath: string, events: string[]): Promise<boolean> {
+  try {
+    const { hooks } = JSON.parse(await readFile(hooksPath, 'utf8')) as { hooks: Record<string, unknown[]> }
+    const config = await readFile(join(dirname(hooksPath), 'config.toml'), 'utf8')
+    const sections = config.replaceAll('\\\\', '\\').split(/^(?=\[)/m)
+    return events.every((event) => {
+      const index = hooks[event]!.findIndex((group) => JSON.stringify(group).includes(`${SCRIPT}.`))
+      const name = event.replace(/(?<=[a-z])(?=[A-Z])/g, '_').toLowerCase()
+      const key = `${hooksPath}:${name}:${index}:0`.toLowerCase()
+      return sections.some(
+        (section) =>
+          section.startsWith('[hooks.state.') &&
+          section.split('\n', 1)[0]!.toLowerCase().includes(key) &&
+          /^trusted_hash\s*=/m.test(section)
+      )
+    })
+  } catch {
+    return false
+  }
+}
+
 /** Codex may run this in PowerShell or cmd on Windows, so it has to work in both. */
 function hookCommand(script: string, isWindows: boolean): string {
   if (!isWindows) return `/bin/sh '${script.replaceAll("'", `'\\''`)}'`
@@ -47,11 +72,12 @@ export function createCodexSetup(options: CodexSetupOptions): CodexSetup {
   const isWindows = (options.platform ?? process.platform) === 'win32'
   const script = join(scriptDir, SCRIPT + (isWindows ? '.cmd' : '.sh'))
 
+  const events = { UserPromptSubmit: undefined, Stop: undefined, PermissionRequest: undefined }
   const file = createHooksFile({
     path,
     // The command never holds the port or token: Codex asks for approval again when it changes.
     hook: { type: 'command', command: hookCommand(script, isWindows), timeout: 5 },
-    events: { UserPromptSubmit: undefined, Stop: undefined, PermissionRequest: undefined },
+    events,
     isOurs: ({ type, command }) =>
       type === 'command' && typeof command === 'string' && command.includes(`${SCRIPT}.`)
   })
@@ -73,10 +99,11 @@ export function createCodexSetup(options: CodexSetupOptions): CodexSetup {
     await writeFile(script, isWindows ? WINDOWS_SCRIPT : UNIX_SCRIPT)
   }
 
-  const withApproval = (connection: Connection): Connection =>
-    connection.state === 'connected' && !approved.get()
-      ? { ...connection, state: 'unapproved' }
-      : connection
+  async function withApproval(connection: Connection): Promise<Connection> {
+    if (connection.state !== 'connected' || approved.get()) return connection
+    const trusted = await isTrusted(path, Object.keys(events))
+    return { ...connection, state: trusted ? 'approved' : 'unapproved' }
+  }
 
   return {
     status: async () => withApproval(await file.status()),

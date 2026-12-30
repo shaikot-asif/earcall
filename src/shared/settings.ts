@@ -5,7 +5,7 @@ export type MessageKind = (typeof MESSAGE_KINDS)[number]
 
 /** `{agent}` and `{project}` are replaced when the message is spoken. */
 export const DEFAULT_MESSAGES: Record<MessageKind, string> = {
-  done: 'Boss, your response is ready in {project}.',
+  done: 'Boss, your {agent} response is ready in {project}.',
   background: 'Boss, {agent} replied in {project}, but background work is still running.',
   needsInput: 'Boss, {agent} needs your input in {project}.',
   failed: 'Boss, {agent} hit an error in {project}.'
@@ -81,10 +81,10 @@ export function fillMessage(
 
 /**
  * connected: the hooks point at this app. outdated: some are missing, or have an old port or token.
- * unapproved: the hooks are in place, but the agent has not used them yet. Codex waits for the user
- * to approve them.
+ * Codex also has unapproved: the user has not approved the hooks in Codex yet, and approved: they
+ * have, but Codex has not sent a message yet.
  */
-export type ConnectionState = 'connected' | 'outdated' | 'unapproved' | 'disconnected'
+export type ConnectionState = 'connected' | 'outdated' | 'unapproved' | 'approved' | 'disconnected'
 
 export interface Connection {
   state: ConnectionState

@@ -21,7 +21,7 @@ test.each([
 const names = { agent: 'Codex', project: 'my-app' }
 
 test('speaks the default messages', () => {
-  expect(fillMessage(DEFAULT_SETTINGS, 'done', names)).toBe('Boss, your response is ready in my-app.')
+  expect(fillMessage(DEFAULT_SETTINGS, 'done', names)).toBe('Boss, your Codex response is ready in my-app.')
   expect(fillMessage(DEFAULT_SETTINGS, 'needsInput', names)).toBe(
     'Boss, Codex needs your input in my-app.'
   )

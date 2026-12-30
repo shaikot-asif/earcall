@@ -34,7 +34,7 @@ Choose **Settings** in the tray menu, or in the menu at the top of the app windo
 
 ## Connect Codex
 
-Choose **Connect** under Codex in Settings, then **Approve in Codex**. VS Code opens on the Codex Hooks page, where you trust the three hooks. If you use Codex in a terminal, type `/hooks` there instead. Codex ignores the hooks until you approve them, and Settings shows "Waiting for your approval" until its first message arrives.
+Choose **Connect** under Codex in Settings, then **Approve in Codex**. VS Code opens on the Codex Hooks page, where you trust the three hooks. If you use Codex in a terminal, type `/hooks` there instead. Codex ignores the hooks until you approve them, and Settings shows "Connected" once its first message arrives.
 
 - The hooks go in `~/.codex/hooks.json`. They run a small script in the app's data folder, which passes the message on with `curl`.
 - Tokens aren't counted for Codex yet.

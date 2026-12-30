@@ -40,6 +40,7 @@ const CONNECTION_LABELS = {
   connected: 'Connected',
   outdated: 'Needs an update',
   unapproved: 'Waiting for your approval in Codex',
+  approved: 'Almost done: send Codex a message',
   disconnected: 'Not connected'
 }
 
@@ -114,12 +115,19 @@ function AgentConnection({ agent, name }: { agent: Agent; name: string }) {
             <li>
               Trust the three hooks: <b>UserPromptSubmit</b>, <b>Stop</b> and <b>PermissionRequest</b>.
             </li>
-            <li>Send Codex any message. This page then changes to Connected.</li>
+            <li>Start a new Codex chat and send any message. This page then changes to Connected.</li>
           </ol>
           <p className="muted">
             Using Codex in a terminal? Type <code>/hooks</code> there instead.
           </p>
         </>
+      )}
+      {state === 'approved' && (
+        <p>
+          The hooks are approved. Start a new Codex chat and send any message, and this page changes
+          to Connected. To leave the Codex settings in VS Code, press <kbd>Ctrl/Cmd+Shift+P</kbd> and
+          choose <b>New Chat in ChatGPT Sidebar</b>.
+        </p>
       )}
       <p className="muted">
         Connecting adds hooks to <code>{path}</code>. Your other settings and hooks are kept, and

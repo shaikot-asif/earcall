@@ -103,6 +103,28 @@ test('waits for approval again after the hooks are removed or changed', async ()
   expect((await setup.connect()).state).toBe('unapproved')
 })
 
+test("notices the approval in Codex's settings", async () => {
+  // Another Stop hook comes first, so this app's one is number 1.
+  await writeFile(path, '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"x"}]}]}}')
+  const setup = create()
+  await setup.connect()
+  const trust = (stop: number, quote: string) =>
+    ['user_prompt_submit:0', `stop:${stop}`, 'permission_request:0']
+      .map((name) => {
+        const key = `${path}:${name}:0`
+        const quoted = quote === '"' ? JSON.stringify(key) : `'${key}'`
+        return `[hooks.state.${quoted}]\ntrusted_hash = "sha256:1"\n`
+      })
+      .join('\n')
+  const config = join(dir, 'codex', 'config.toml')
+  await writeFile(config, trust(0, "'"))
+  expect((await setup.status()).state).toBe('unapproved')
+  await writeFile(config, trust(1, "'"))
+  expect((await setup.status()).state).toBe('approved')
+  await writeFile(config, trust(1, '"'))
+  expect((await setup.status()).state).toBe('approved')
+})
+
 test('does nothing until connected, and explains when Codex is missing', async () => {
   await create().refresh()
   expect(await readdir(scriptDir)).toEqual([])
