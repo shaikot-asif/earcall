@@ -8,7 +8,7 @@ import { formatDuration, formatTokens, usageSummary } from '../src/shared/usage'
 let dir: string
 let transcriptPath: string
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'assistant-'))
+  dir = await mkdtemp(join(tmpdir(), 'earcall-'))
   transcriptPath = join(dir, 'session.jsonl')
 })
 afterEach(() => rm(dir, { recursive: true }))

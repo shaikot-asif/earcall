@@ -1,10 +1,13 @@
+import { createHash } from 'node:crypto'
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { Connection } from '../../shared/settings'
 import { createHooksFile, type AgentSetup } from './hooks-file'
 
-const SCRIPT = 'assistant-codex-hook'
+const SCRIPT = 'earcall-codex-hook'
+/** Also matches the name from before the app was renamed. */
+const OUR_SCRIPT = /(earcall|assistant)-codex-hook\./
 
 /**
  * Codex hooks can only run a command, so a small script passes each message on with curl, which
@@ -35,28 +38,19 @@ export function codexHooksPath(): string {
 }
 
 /**
- * Whether Codex's own settings list these hooks as trusted. Only used to tell the user which step is
- * next, so anything unexpected counts as no. This app never writes there: approving is up to the user.
+ * Whether Codex's own settings list these exact hooks as trusted, by the fingerprint it stores. Only
+ * used to tell the user which step is next. This app never writes there: approving is up to the user.
  */
-async function isTrusted(hooksPath: string, events: string[]): Promise<boolean> {
-  try {
-    const { hooks } = JSON.parse(await readFile(hooksPath, 'utf8')) as { hooks: Record<string, unknown[]> }
-    const config = await readFile(join(dirname(hooksPath), 'config.toml'), 'utf8')
-    const sections = config.replaceAll('\\\\', '\\').split(/^(?=\[)/m)
-    return events.every((event) => {
-      const index = hooks[event]!.findIndex((group) => JSON.stringify(group).includes(`${SCRIPT}.`))
-      const name = event.replace(/(?<=[a-z])(?=[A-Z])/g, '_').toLowerCase()
-      const key = `${hooksPath}:${name}:${index}:0`.toLowerCase()
-      return sections.some(
-        (section) =>
-          section.startsWith('[hooks.state.') &&
-          section.split('\n', 1)[0]!.toLowerCase().includes(key) &&
-          /^trusted_hash\s*=/m.test(section)
-      )
-    })
-  } catch {
-    return false
-  }
+async function isTrusted(configPath: string, hook: { command: string; timeout: number }, events: string[]) {
+  const config = await readFile(configPath, 'utf8').catch(() => '')
+  return events.every((event) => {
+    const name = event.replace(/(?<=[a-z])(?=[A-Z])/g, '_').toLowerCase()
+    const identity = {
+      event_name: name,
+      hooks: [{ async: false, command: hook.command, timeout: hook.timeout, type: 'command' }]
+    }
+    return config.includes(createHash('sha256').update(JSON.stringify(identity)).digest('hex'))
+  })
 }
 
 /** Codex may run this in PowerShell or cmd on Windows, so it has to work in both. */
@@ -73,13 +67,14 @@ export function createCodexSetup(options: CodexSetupOptions): CodexSetup {
   const script = join(scriptDir, SCRIPT + (isWindows ? '.cmd' : '.sh'))
 
   const events = { UserPromptSubmit: undefined, Stop: undefined, PermissionRequest: undefined }
+  // The command never holds the port or token: Codex asks for approval again when it changes.
+  const hook = { type: 'command', command: hookCommand(script, isWindows), timeout: 5 }
   const file = createHooksFile({
     path,
-    // The command never holds the port or token: Codex asks for approval again when it changes.
-    hook: { type: 'command', command: hookCommand(script, isWindows), timeout: 5 },
+    hook,
     events,
     isOurs: ({ type, command }) =>
-      type === 'command' && typeof command === 'string' && command.includes(`${SCRIPT}.`)
+      type === 'command' && typeof command === 'string' && OUR_SCRIPT.test(command)
   })
 
   async function writeScript(): Promise<void> {
@@ -101,7 +96,7 @@ export function createCodexSetup(options: CodexSetupOptions): CodexSetup {
 
   async function withApproval(connection: Connection): Promise<Connection> {
     if (connection.state !== 'connected' || approved.get()) return connection
-    const trusted = await isTrusted(path, Object.keys(events))
+    const trusted = await isTrusted(join(dirname(path), 'config.toml'), hook, Object.keys(events))
     return { ...connection, state: trusted ? 'approved' : 'unapproved' }
   }
 

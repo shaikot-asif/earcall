@@ -1,8 +1,8 @@
-# Voice Assistant for AI Coding Agents: v1 plan
+# EarCall: v1 plan
 
 We build one stage at a time. Each stage ends with something you can check before the next one starts.
 
-**Progress (30 December 2026):** stages 1 to 4 are done on Windows. Stage 5 is built and waiting for a check with real Codex prompts. Nothing has been run on macOS yet.
+**Progress (30 December 2026):** stages 1 to 4 are done on Windows. Stage 5 works in VS Code. Codex approval alerts and the Codex terminal app still need a check. Stage 6 has started. Nothing has been run on macOS yet.
 
 ## Changes from the handoff
 - **Claude needs no messenger.** Its hooks can now POST straight to the app over HTTP. If the app is closed, Claude carries on as normal.
@@ -48,4 +48,4 @@ We build one stage at a time. Each stage ends with something you can check befor
 ## Still open
 - **Tray dot:** show a dot on the tray icon when any project has something new. Suggested, not agreed yet.
 - **To check by hand:** permission alerts in the Claude VS Code extension, and clicking a notification for a project that isn't open.
-- **The app's name:** it is `Assistant` for now. The final name goes into the installers in stage 6.
+- **Web address:** `earcall.app` and `earcall.dev` looked free on 30 December 2026. Do a trademark search before the public release.

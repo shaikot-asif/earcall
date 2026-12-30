@@ -13,11 +13,11 @@ import { formatDuration, formatTokens, totalTokens } from '../shared/usage'
 
 declare global {
   interface Window {
-    assistantHistory: HistoryBridge
+    earcallHistory: HistoryBridge
   }
 }
 
-const api = window.assistantHistory
+const api = window.earcallHistory
 const UNKNOWN = '–'
 /** How long a viewed row keeps its dot, to show which ones were new. */
 const VIEWED_DOT_MS = 2500

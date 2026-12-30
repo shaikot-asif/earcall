@@ -17,7 +17,7 @@ export function createTray(options: TrayOptions): Tray {
   icon.setTemplateImage(isMac)
 
   const tray = new Tray(icon)
-  tray.setToolTip(`Assistant: ${status}`)
+  tray.setToolTip(`EarCall: ${status}`)
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: status, enabled: false },

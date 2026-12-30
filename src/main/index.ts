@@ -15,6 +15,7 @@ import { handleSettings } from './settings-ipc'
 import { createClaudeSetup } from './setup/claude'
 import { createCodexSetup } from './setup/codex'
 import { openHistory } from './storage/history'
+import { copyOldData } from './storage/old-data'
 import { openSeen } from './storage/seen'
 import { openSettings } from './storage/settings'
 import { createTray } from './tray'
@@ -28,9 +29,10 @@ async function main(): Promise<void> {
   app.dock?.hide()
   // Windows shows no notifications without an app ID. Unpackaged apps use the exe path.
   if (process.platform === 'win32') {
-    app.setAppUserModelId(app.isPackaged ? 'com.shaikot-asif.assistant' : process.execPath)
+    app.setAppUserModelId(app.isPackaged ? 'com.shaikot-asif.earcall' : process.execPath)
   }
 
+  await copyOldData(join(app.getPath('appData'), 'assistant'), app.getPath('userData'))
   const settings = openSettings()
   const { port, token } = settings
   const speaker = await createSpeaker()
@@ -89,7 +91,7 @@ async function main(): Promise<void> {
     const inUse = (error as NodeJS.ErrnoException).code === 'EADDRINUSE'
     status = inUse ? `Port ${port} is already in use` : 'Could not start the local server'
     console.error('[server] failed to start:', error)
-    notify('Assistant cannot receive alerts', status)
+    notify('EarCall cannot receive alerts', status)
   }
   console.log(`[app] ${status}`)
 
@@ -99,7 +101,7 @@ async function main(): Promise<void> {
     onOpenSettings: () => appWindow.open('settings'),
     onTestAlert: () => {
       speak('Boss, this is a test alert.')
-      notify('Test alert', 'Assistant can reach you.')
+      notify('Test alert', 'EarCall can reach you.')
     }
   })
 }

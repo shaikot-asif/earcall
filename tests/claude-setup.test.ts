@@ -11,7 +11,7 @@ let path: string
 let setup: AgentSetup
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'assistant-'))
+  dir = await mkdtemp(join(tmpdir(), 'earcall-'))
   path = join(dir, 'settings.json')
   setup = createClaudeSetup({ port: 7777, token, path })
 })

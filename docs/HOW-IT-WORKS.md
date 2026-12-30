@@ -1,4 +1,4 @@
-# How this project works
+# How EarCall works
 
 A guide for the developer who owns this code. Read it top to bottom once. It takes about ten minutes.
 
@@ -84,14 +84,14 @@ There are three pages. **History** and **Settings** share one window (`src/main/
 
 ## 5. Where your data is
 
-There is no database, only files. On Windows they are in `%APPDATA%\assistant\`, and on macOS in `~/Library/Application Support/assistant/`.
+There is no database, only files. On Windows they are in `%APPDATA%\EarCall\`, and on macOS in `~/Library/Application Support/EarCall/`.
 
 | File | What is in it |
 | --- | --- |
 | `config.json` | Your settings, the port (7777) and the secret token |
 | `history.jsonl` | One line per response: time, agent, project folder, tokens, duration |
 | `seen.json` | What you have already viewed, used for the "new" dots |
-| `assistant-codex-hook.*` | The script Codex runs, and its settings (these include the secret token) |
+| `earcall-codex-hook.*` | The script Codex runs, and its settings (these include the secret token) |
 
 Prompts and replies are **never saved**. The start of a reply is shown in the notification, and that is all.
 
@@ -100,7 +100,7 @@ Prompts and replies are **never saved**. The start of a reply is shown in the no
 ## 6. Security
 
 - The server listens on `127.0.0.1`, so only programs on your own computer can reach it.
-- Every request needs the secret token. It is made on first run and stored in `config.json`, in Claude's settings file and in `assistant-codex-hook.conf`. **Never commit or share it.**
+- Every request needs the secret token. It is made on first run and stored in `config.json`, in Claude's settings file and in `earcall-codex-hook.conf`. **Never commit or share it.**
 - The app has no code that sends your data to the internet.
 - Connect backs up Claude's settings first. Disconnect removes only our hooks.
 

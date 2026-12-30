@@ -10,7 +10,7 @@ const history: HistoryBridge = {
   }
 }
 
-contextBridge.exposeInMainWorld('assistantHistory', history)
+contextBridge.exposeInMainWorld('earcallHistory', history)
 
 const settings: SettingsBridge = {
   get: () => ipcRenderer.invoke(SETTINGS_CHANNELS.get),
@@ -27,4 +27,4 @@ const settings: SettingsBridge = {
   }
 }
 
-contextBridge.exposeInMainWorld('assistantSettings', settings)
+contextBridge.exposeInMainWorld('earcallSettings', settings)

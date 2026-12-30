@@ -17,11 +17,11 @@ import {
 
 declare global {
   interface Window {
-    assistantSettings: SettingsBridge
+    earcallSettings: SettingsBridge
   }
 }
 
-const api = window.assistantSettings
+const api = window.earcallSettings
 
 const MESSAGE_LABELS: Record<MessageKind, string> = {
   done: 'Finished',

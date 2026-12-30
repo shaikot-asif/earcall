@@ -8,7 +8,7 @@ import { projectKey } from '../src/shared/project'
 
 test('lists entries newest first and survives a damaged line', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-  const dir = await mkdtemp(join(tmpdir(), 'assistant-'))
+  const dir = await mkdtemp(join(tmpdir(), 'earcall-'))
   const path = join(dir, 'history.jsonl')
   const history = openHistory(path)
   const entry: HistoryEntry = { time: 1, agent: 'claude', type: 'done', projectDir: '/a' }

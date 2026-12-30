@@ -31,7 +31,7 @@ function readHooks(settings: Json): Json {
 }
 
 export function createHooksFile({ path, hook, events, isOurs }: HooksFileOptions): AgentSetup {
-  const backupPath = `${path}.assistant-backup`
+  const backupPath = `${path}.earcall-backup`
   const ours = (value: unknown): boolean => isObject(value) && isOurs(value)
 
   function hasOurs(settings: Json): boolean {
@@ -98,7 +98,7 @@ export function createHooksFile({ path, hook, events, isOurs }: HooksFileOptions
   async function replace(text: string): Promise<void> {
     // Dotfile managers often link this file. Write to the real one and keep the link.
     const target = await realpath(path).catch(() => path)
-    const temporary = `${target}.assistant-tmp`
+    const temporary = `${target}.earcall-tmp`
     try {
       await writeFile(temporary, text, { mode: 0o600 })
       const current = await stat(target).catch(() => undefined)

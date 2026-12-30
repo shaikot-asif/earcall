@@ -1,6 +1,6 @@
-# Assistant
+# EarCall
 
-A cross-platform voice assistant for AI coding agents. It runs in the tray and tells you, out loud, when an agent such as Claude Code or Codex has finished or needs you.
+Your AI agents call you when they're done. EarCall runs in the tray and tells you, out loud, when Claude Code or Codex has finished or needs you. For Windows and macOS.
 
 **Status:** early development. Claude Code alerts, token counts, history and settings work. Codex alerts are new and still being checked. See [how it works](docs/HOW-IT-WORKS.md) for a tour of the code, and the [plan](docs/PLAN.md) for what comes next.
 
@@ -29,7 +29,7 @@ Click a notification to open its project in VS Code.
 Choose **Settings** in the tray menu, or in the menu at the top of the app window, then **Connect**. This adds hooks to `~/.claude/settings.json` and keeps your other settings and hooks. If the app is closed, Claude Code carries on as normal.
 
 - **Disconnect** removes only those hooks. If nothing else has changed since, the original file is restored exactly.
-- While connected, the original is kept next to it as `settings.json.assistant-backup`.
+- While connected, the original is kept next to it as `settings.json.earcall-backup`.
 - Claude Code reports a permission prompt about six seconds after showing it, so quick answers don't trigger an alert.
 
 ## Connect Codex

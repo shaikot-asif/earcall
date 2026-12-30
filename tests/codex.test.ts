@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -83,7 +84,7 @@ test('a new port changes the script but not the approved command', async () => {
   expect((await moved.status()).state).toBe('unapproved')
   await moved.refresh()
   expect(await readFile(path, 'utf8')).toBe(before)
-  expect(await readFile(join(scriptDir, 'assistant-codex-hook.conf'), 'utf8')).toContain(':8888/')
+  expect(await readFile(join(scriptDir, 'earcall-codex-hook.conf'), 'utf8')).toContain(':8888/')
 })
 
 test('waits for approval again after the hooks are removed or changed', async () => {
@@ -104,25 +105,35 @@ test('waits for approval again after the hooks are removed or changed', async ()
 })
 
 test("notices the approval in Codex's settings", async () => {
-  // Another Stop hook comes first, so this app's one is number 1.
-  await writeFile(path, '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"x"}]}]}}')
+  const config = join(dir, 'codex', 'config.toml')
   const setup = create()
   await setup.connect()
-  const trust = (stop: number, quote: string) =>
-    ['user_prompt_submit:0', `stop:${stop}`, 'permission_request:0']
-      .map((name) => {
-        const key = `${path}:${name}:0`
-        const quoted = quote === '"' ? JSON.stringify(key) : `'${key}'`
-        return `[hooks.state.${quoted}]\ntrusted_hash = "sha256:1"\n`
-      })
-      .join('\n')
-  const config = join(dir, 'codex', 'config.toml')
-  await writeFile(config, trust(0, "'"))
+  await writeFile(config, 'trusted_hash = "sha256:0123"')
   expect((await setup.status()).state).toBe('unapproved')
-  await writeFile(config, trust(1, "'"))
+
+  // Fingerprints Codex itself stored for this exact command.
+  const command =
+    'C:\\WINDOWS\\System32\\cmd.exe /d /c "C:\\Users\\user\\AppData\\Roaming\\assistant\\assistant-codex-hook.cmd"'
+  const fingerprint = (event_name: string, line: string) =>
+    createHash('sha256')
+      .update(JSON.stringify({ event_name, hooks: [{ async: false, command: line, timeout: 5, type: 'command' }] }))
+      .digest('hex')
+  expect(fingerprint('stop', command)).toBe('0f10de89e3e33e04d40717076d6b0e168109159fd036c33a8c2a05cbaeea68f5')
+
+  const ours = (await readHooks()).Stop[0].hooks[0].command
+  const events = ['user_prompt_submit', 'stop', 'permission_request']
+  await writeFile(config, events.map((event) => `trusted_hash = "sha256:${fingerprint(event, ours)}"`).join('\n'))
   expect((await setup.status()).state).toBe('approved')
-  await writeFile(config, trust(1, '"'))
-  expect((await setup.status()).state).toBe('approved')
+})
+
+test('offers an update when the script has its old name', async () => {
+  await create().connect()
+  const text = await readFile(path, 'utf8')
+  await writeFile(path, text.replaceAll('earcall-codex-hook', 'assistant-codex-hook'))
+  isApproved = true
+  expect((await create().status()).state).toBe('outdated')
+  expect((await create().connect()).state).toBe('unapproved')
+  expect((await readHooks()).Stop).toHaveLength(1)
 })
 
 test('does nothing until connected, and explains when Codex is missing', async () => {
@@ -137,7 +148,7 @@ test('quotes the macOS command', async () => {
   await mkdir(scriptDir)
   await create(7777, 'darwin').connect()
   const { command } = (await readHooks()).Stop[0].hooks[0]
-  expect(command).toMatch(/^\/bin\/sh '.*it'\\''s here.assistant-codex-hook\.sh'$/)
+  expect(command).toMatch(/^\/bin\/sh '.*it'\\''s here.earcall-codex-hook\.sh'$/)
 })
 
 /** Runs the hook the way Codex does. */

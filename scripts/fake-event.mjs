@@ -12,7 +12,7 @@ const appData = {
 }[process.platform] ?? process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config')
 
 try {
-  const { port, token } = JSON.parse(readFileSync(join(appData, 'assistant', 'config.json'), 'utf8'))
+  const { port, token } = JSON.parse(readFileSync(join(appData, 'EarCall', 'config.json'), 'utf8'))
   const response = await fetch(`http://127.0.0.1:${port}/v1/events/test`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
