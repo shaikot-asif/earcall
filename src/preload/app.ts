@@ -20,6 +20,8 @@ const settings: SettingsBridge = {
   connect: (agent) => ipcRenderer.invoke(SETTINGS_CHANNELS.connect, agent),
   disconnect: (agent) => ipcRenderer.invoke(SETTINGS_CHANNELS.disconnect, agent),
   approveCodex: () => ipcRenderer.invoke(SETTINGS_CHANNELS.approveCodex),
+  startup: () => ipcRenderer.invoke(SETTINGS_CHANNELS.startup),
+  setStartup: (enabled) => ipcRenderer.invoke(SETTINGS_CHANNELS.setStartup, enabled),
   onConnectionChanged: (handler) => {
     const listener = (): void => handler()
     ipcRenderer.on(SETTINGS_CHANNELS.connectionChanged, listener)

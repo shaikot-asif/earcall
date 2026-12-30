@@ -7,6 +7,7 @@ interface Stored {
   token: string
   settings: Settings
   codexApproved: boolean
+  welcomed: boolean
 }
 
 export const DEFAULT_PORT = 7777
@@ -16,6 +17,9 @@ export interface SettingsStore {
   token: string
   get(): Settings
   save(settings: unknown): void
+  savePort(port: number): void
+  /** Returns true the first time only. */
+  isFirstRun(): boolean
   /** Whether Codex has sent a message since it was connected, so its hooks must be approved. */
   codexApproved: { get(): boolean; set(value: boolean): void }
 }
@@ -27,7 +31,8 @@ export function openSettings(): SettingsStore {
       port: { type: 'integer', minimum: 1024, maximum: 65535 },
       token: { type: 'string', minLength: 32 },
       settings: { type: 'object' },
-      codexApproved: { type: 'boolean' }
+      codexApproved: { type: 'boolean' },
+      welcomed: { type: 'boolean' }
     }
   })
   if (!store.has('port')) store.set('port', DEFAULT_PORT)
@@ -37,6 +42,12 @@ export function openSettings(): SettingsStore {
     token: store.get('token'),
     get: () => cleanSettings(store.get('settings')),
     save: (settings) => store.set('settings', cleanSettings(settings)),
+    savePort: (port) => store.set('port', port),
+    isFirstRun() {
+      if (store.get('welcomed')) return false
+      store.set('welcomed', true)
+      return true
+    },
     codexApproved: {
       get: () => store.get('codexApproved') === true,
       set: (value) => store.set('codexApproved', value)

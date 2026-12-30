@@ -1,7 +1,7 @@
-import { ipcMain, nativeTheme, shell } from 'electron'
+import { app, ipcMain, nativeTheme, shell } from 'electron'
 import { AGENT_NAMES } from '../shared/agents'
 import type { Agent } from '../shared/events'
-import { fillMessage, MESSAGE_KINDS, SETTINGS_CHANNELS, type MessageKind } from '../shared/settings'
+import { fillMessage, MESSAGE_KINDS, SETTINGS_CHANNELS, type MessageKind, type Startup } from '../shared/settings'
 import type { AgentSetup } from './setup/hooks-file'
 import type { SettingsStore } from './storage/settings'
 
@@ -31,6 +31,15 @@ export function handleSettings(
   ipcMain.handle(SETTINGS_CHANNELS.connection, (_event, agent: Agent) => setups[agent].status())
   ipcMain.handle(SETTINGS_CHANNELS.connect, (_event, agent: Agent) => setups[agent].connect())
   ipcMain.handle(SETTINGS_CHANNELS.disconnect, (_event, agent: Agent) => setups[agent].disconnect())
+  const startup = (): Startup => ({
+    enabled: app.isPackaged && app.getLoginItemSettings().openAtLogin,
+    available: app.isPackaged
+  })
+  ipcMain.handle(SETTINGS_CHANNELS.startup, startup)
+  ipcMain.handle(SETTINGS_CHANNELS.setStartup, (_event, enabled: unknown) => {
+    if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: enabled === true })
+    return startup()
+  })
   ipcMain.handle(SETTINGS_CHANNELS.approveCodex, () =>
     shell.openExternal(CODEX_HOOKS_PAGE).then(
       () => true,

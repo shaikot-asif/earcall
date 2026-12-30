@@ -59,6 +59,20 @@ function reply(res: ServerResponse, status: number, body: object): void {
   res.end(JSON.stringify(body))
 }
 
+/** Like startEventServer, but moves on to the next port if one is taken or reserved. */
+export async function startOnFreePort(options: EventServerOptions, attempts = 20): Promise<EventServer> {
+  for (let port = options.port; ; port++) {
+    try {
+      return await startEventServer({ ...options, port })
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      const taken = code === 'EADDRINUSE' || code === 'EACCES'
+      if (!taken || port + 1 >= options.port + attempts || port >= 65535) throw error
+      console.warn(`[server] port ${port} is not available, trying the next one`)
+    }
+  }
+}
+
 /** Listens on 127.0.0.1 only. Rejects if the port is taken. */
 export async function startEventServer(options: EventServerOptions): Promise<EventServer> {
   async function handle(req: IncomingMessage): Promise<AgentEvent | null> {

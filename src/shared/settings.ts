@@ -103,8 +103,17 @@ export const SETTINGS_CHANNELS = {
   connect: 'settings:connect',
   disconnect: 'settings:disconnect',
   approveCodex: 'settings:approve-codex',
-  connectionChanged: 'settings:connection-changed'
+  connectionChanged: 'settings:connection-changed',
+  startup: 'settings:startup',
+  setStartup: 'settings:set-startup'
 } as const
+
+/** Whether the app starts with the computer. The system keeps this, not the settings file. */
+export interface Startup {
+  enabled: boolean
+  /** False when running from source, because there is no installed app to start. */
+  available: boolean
+}
 
 export interface SettingsBridge {
   get(): Promise<Settings>
@@ -115,6 +124,8 @@ export interface SettingsBridge {
   disconnect(agent: Agent): Promise<Connection>
   /** Opens the page in VS Code where Codex hooks are approved. Returns false if that failed. */
   approveCodex(): Promise<boolean>
+  startup(): Promise<Startup>
+  setStartup(enabled: boolean): Promise<Startup>
   /** Returns a function that stops listening. */
   onConnectionChanged(handler: () => void): () => void
 }

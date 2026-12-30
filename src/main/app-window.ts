@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { BrowserWindow, nativeTheme } from 'electron'
 import { loadPage } from './load-page'
 
-export type Page = 'history' | 'settings'
+export type Page = 'history' | 'settings' | 'welcome'
 
 export interface AppWindow {
   /** Shows a page, opening the window if needed. */
@@ -10,7 +10,7 @@ export interface AppWindow {
   send(channel: string): void
 }
 
-/** The one window for History and Settings. The menu in each page links to the other. */
+/** The one window for every page. The menu in History and Settings links them together. */
 export function createAppWindow(): AppWindow {
   let window: BrowserWindow | undefined
 

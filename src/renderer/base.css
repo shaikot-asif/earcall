@@ -80,8 +80,14 @@ select {
   color: var(--text);
 }
 
+a {
+  color: var(--accent);
+}
+
 .button {
+  display: inline-block;
   padding: 6px 14px;
+  text-decoration: none;
 }
 
 .primary {

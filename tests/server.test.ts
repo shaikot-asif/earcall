@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import claudeStop from './fixtures/claude/stop.json'
-import { startEventServer, type EventServer } from '../src/main/server/server'
+import { startEventServer, startOnFreePort, type EventServer } from '../src/main/server/server'
 
 const token = 'secret'
 const event = { agent: 'claude', type: 'done', sessionId: 's1', projectDir: '/work/my-app' }
@@ -80,4 +80,12 @@ test('reports a port that is already in use', async () => {
   await expect(startEventServer({ port: server.port, token, onEvent })).rejects.toMatchObject({
     code: 'EADDRINUSE'
   })
+})
+
+test('moves to the next port when one is taken, and gives up in the end', async () => {
+  const options = { port: server.port, token, onEvent }
+  await expect(startOnFreePort(options, 1)).rejects.toThrow('EADDRINUSE')
+  const next = await startOnFreePort(options)
+  expect(next.port).toBeGreaterThan(server.port)
+  await next.close()
 })

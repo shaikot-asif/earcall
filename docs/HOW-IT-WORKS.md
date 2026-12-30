@@ -62,7 +62,7 @@ history.tsx  ->  preload/app.ts  ->  main/index.ts  ->  storage/seen.ts
 
 `src/shared/` holds types and small functions that all the parts use.
 
-There are three pages. **History** and **Settings** share one window (`src/main/app-window.ts`), with a menu at the top to move between them. The third is a **hidden voice window**, which exists because the speech feature we use (Web Speech) only works inside a web page.
+**History**, **Settings** and the first-run **Welcome** page share one window (`src/main/app-window.ts`). There is also a **hidden voice window**, which exists because the speech feature we use (Web Speech) only works inside a web page.
 
 ## 4. Where to find things
 
@@ -138,7 +138,7 @@ Look at the terminal running `npm run dev` first. Each step prints a line. A goo
 | `fake-event` prints `204` | That is success. `401` means a wrong token |
 | Notification but no voice | Is the voice turned on in Settings? Is the computer muted? |
 | Voice but no notification | Windows Focus Assist may be hiding it |
-| "Port 7777 is already in use" | Another program has the port. Close it, or change `port` in `config.json`, restart, and connect again |
+| Port 7777 is used by another program | Nothing to do. EarCall moves to the next free port and updates its Claude and Codex connections |
 | Permission alert comes late | Normal. Claude reports it about six seconds after asking |
 
 ## 9. What is finished and what isn't

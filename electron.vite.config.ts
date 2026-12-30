@@ -21,7 +21,8 @@ export default defineConfig({
         input: {
           voice: resolve('src/renderer/voice.html'),
           history: resolve('src/renderer/history.html'),
-          settings: resolve('src/renderer/settings.html')
+          settings: resolve('src/renderer/settings.html'),
+          welcome: resolve('src/renderer/welcome.html')
         }
       }
     }

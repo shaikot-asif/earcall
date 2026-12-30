@@ -10,7 +10,7 @@ import { openInEditor } from './alerts/open-project'
 import { createSpeaker } from './alerts/speaker'
 import { createAppWindow } from './app-window'
 import { createEventHandler } from './event-handler'
-import { startEventServer, type EventServer } from './server/server'
+import { startOnFreePort, type EventServer } from './server/server'
 import { handleSettings } from './settings-ipc'
 import { createClaudeSetup } from './setup/claude'
 import { createCodexSetup } from './setup/codex'
@@ -34,7 +34,7 @@ async function main(): Promise<void> {
 
   await copyOldData(join(app.getPath('appData'), 'assistant'), app.getPath('userData'))
   const settings = openSettings()
-  const { port, token } = settings
+  const { token } = settings
   const speaker = await createSpeaker()
   const speak = (text: string): void => {
     const { uri, rate } = settings.get().voice
@@ -54,9 +54,6 @@ async function main(): Promise<void> {
   )
   ipcMain.handle(HISTORY_CHANNELS.markSeen, (_event, key?: string) => markSeen(key))
 
-  const codex = createCodexSetup({ port, token, scriptDir: app.getPath('userData'), approved: settings.codexApproved })
-  codex.refresh().catch((error: unknown) => console.error('[setup] could not update Codex:', error))
-  handleSettings(settings, { claude: createClaudeSetup({ port, token }), codex }, speak)
   app.on('second-instance', () => appWindow.open('history'))
 
   const handle = createEventHandler({
@@ -84,15 +81,31 @@ async function main(): Promise<void> {
   }
 
   let status: string
+  let port = settings.port
   try {
-    server = await startEventServer({ port, token, onEvent })
-    status = `Listening on port ${server.port}`
+    server = await startOnFreePort({ port, token, onEvent })
+    port = server.port
+    status = `Listening on port ${port}`
   } catch (error) {
-    const inUse = (error as NodeJS.ErrnoException).code === 'EADDRINUSE'
-    status = inUse ? `Port ${port} is already in use` : 'Could not start the local server'
+    status = 'Could not start the local server'
     console.error('[server] failed to start:', error)
     notify('EarCall cannot receive alerts', status)
   }
+
+  const claude = createClaudeSetup({ port, token })
+  const codex = createCodexSetup({
+    port,
+    token,
+    scriptDir: app.getPath('userData'),
+    approved: settings.codexApproved
+  })
+  if (port !== settings.port) {
+    settings.savePort(port)
+    // Claude's hooks hold the port, so point them at the new one if they were connected.
+    if ((await claude.status()).state === 'outdated') await claude.connect()
+  }
+  codex.refresh().catch((error: unknown) => console.error('[setup] could not update Codex:', error))
+  handleSettings(settings, { claude, codex }, speak)
   console.log(`[app] ${status}`)
 
   tray = createTray({
@@ -104,6 +117,9 @@ async function main(): Promise<void> {
       notify('Test alert', 'EarCall can reach you.')
     }
   })
+
+  // Someone who is already connected doesn't need the introduction.
+  if (settings.isFirstRun() && (await claude.status()).state === 'disconnected') appWindow.open('welcome')
 }
 
 if (app.requestSingleInstanceLock()) {
