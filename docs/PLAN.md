@@ -2,12 +2,12 @@
 
 We build one stage at a time. Each stage ends with something you can check before the next one starts.
 
-**Progress (28 December 2026):** stages 1 to 4 are done on Windows. Stage 5 is next. Nothing has been run on macOS yet.
+**Progress (30 December 2026):** stages 1 to 4 are done on Windows. Stage 5 is built and waiting for a check with real Codex prompts. Nothing has been run on macOS yet.
 
 ## Changes from the handoff
 - **Claude needs no messenger.** Its hooks can now POST straight to the app over HTTP. If the app is closed, Claude carries on as normal.
 - **Codex uses hooks instead of `notify`.** Hooks also cover approval requests. Using both would alert twice.
-- **Codex setup is not quite one-click.** You must approve the new hooks once with `/hooks` in Codex.
+- **Codex setup is not quite one-click.** You must approve the new hooks once, with **Review hooks** in the VS Code extension or `/hooks` in the terminal.
 - **Claude tokens arrive slightly late.** The app speaks first, then shows the notification once the count is ready, usually within milliseconds.
 - **Claude totals include subagents and advisor calls.** Claude records these separately from the main count.
 - **v1 token counts are Claude only.** Codex says its transcript format may change, so its counts come later.
@@ -16,14 +16,14 @@ We build one stage at a time. Each stage ends with something you can check befor
 
 ## How agents talk to the app
 - The app listens on `127.0.0.1:7777` only. The port can be changed, and every request needs a secret token.
-- Routes: `POST /v1/events/claude` and `POST /v1/events/codex`. Codex goes through a tiny forwarder command.
+- Routes: `POST /v1/events/claude` and `POST /v1/events/codex`. Codex hooks can only run a command, so the app writes a small script that passes the message on with `curl`.
 - Both become one internal event: `agent, type, sessionId, project folder, message, time`, plus what is needed to look up tokens
 - Types: `started`, `done`, `needs-input`, `failed`. If Claude still has background tasks, it says so instead of "ready".
 
 ## Folder structure
 - `src/main/`: `server/`, `agents/`, `alerts/`, `storage/`, `setup/`, `tray.ts`
 - `src/preload/`, `src/renderer/` (History and Settings screens), `src/shared/` (types)
-- `forwarder/` (Codex command), `tests/fixtures/` (sample events with private text removed), `resources/` (tray icons)
+- `tests/fixtures/` (sample events with private text removed), `resources/` (tray icons)
 
 ## Libraries
 - electron-vite, React, TypeScript, Vitest, electron-builder
@@ -39,6 +39,9 @@ We build one stage at a time. Each stage ends with something you can check befor
    - Also added: history grouped by project with new indicators, and a midnight theme.
 5. **Codex alerts:** done and approval requests. *Done when both work from the CLI and VS Code.*
 6. **Installers:** `.exe` built on Windows, `.dmg` built on your Mac, both unsigned. *Done when both install and run.*
+   - **Welcome screen** on first launch, with a Connect Claude button. It asks before changing any Claude settings.
+   - **Start with computer** option in Settings.
+   - **Automatic port:** if 7777 is busy, pick a free port, save it and keep using it. If Claude is already connected, update its hooks to match.
 
 **After v1:** Codex tokens and natural voices, spoken summaries, voice input, then voice commands sent to a chosen agent. Signing and notarization wait until public release.
 

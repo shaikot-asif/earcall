@@ -2,12 +2,13 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { createClaudeSetup, type ClaudeSetup } from '../src/main/setup/claude'
+import { createClaudeSetup } from '../src/main/setup/claude'
+import type { AgentSetup } from '../src/main/setup/hooks-file'
 
 const token = 'a'.repeat(64)
 let dir: string
 let path: string
-let setup: ClaudeSetup
+let setup: AgentSetup
 
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'assistant-'))

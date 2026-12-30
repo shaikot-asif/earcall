@@ -2,7 +2,7 @@
 
 A cross-platform voice assistant for AI coding agents. It runs in the tray and tells you, out loud, when an agent such as Claude Code or Codex has finished or needs you.
 
-**Status:** early development. Claude Code alerts, token counts, history and settings work. Codex isn't connected yet. See the [plan](docs/PLAN.md) for what comes next.
+**Status:** early development. Claude Code alerts, token counts, history and settings work. Codex alerts are new and still being checked. See [how it works](docs/HOW-IT-WORKS.md) for a tour of the code, and the [plan](docs/PLAN.md) for what comes next.
 
 ## Run it
 
@@ -31,6 +31,17 @@ Choose **Settings** in the tray menu, then **Connect**. This adds hooks to `~/.c
 - **Disconnect** removes only those hooks. If nothing else has changed since, the original file is restored exactly.
 - While connected, the original is kept next to it as `settings.json.assistant-backup`.
 - Claude Code reports a permission prompt about six seconds after showing it, so quick answers don't trigger an alert.
+
+## Connect Codex
+
+Choose **Connect** under Codex in Settings, then approve the hooks in Codex: **Review hooks** next to the message box in the VS Code extension, or `/hooks` in the terminal. Codex ignores them until you do.
+
+- The hooks go in `~/.codex/hooks.json`. They run a small script in the app's data folder, which passes the message on with `curl`.
+- Tokens aren't counted for Codex yet.
+- Codex has no hook for errors, so a response that fails may give no alert.
+- If Codex reviews approvals automatically, you may hear "needs your input" when nothing is needed.
+
+## Settings
 
 Settings also cover the voice, its speed, the spoken messages, the theme, and turning alerts off for each agent.
 

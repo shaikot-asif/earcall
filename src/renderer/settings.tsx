@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AGENT_NAMES } from '../shared/agents'
-import { AGENTS } from '../shared/events'
+import { AGENTS, type Agent } from '../shared/events'
 import {
   DEFAULT_MESSAGES,
   MAX_MESSAGE_LENGTH,
@@ -42,7 +42,7 @@ const CONNECTION_LABELS = {
   disconnected: 'Not connected'
 }
 
-function ClaudeConnection() {
+function AgentConnection({ agent, name }: { agent: Agent; name: string }) {
   const [connection, setConnection] = useState<Connection>()
   const [busy, setBusy] = useState(false)
 
@@ -55,29 +55,29 @@ function ClaudeConnection() {
     }
   }
   useEffect(() => {
-    const refresh = () => void run(api.connection)
+    const refresh = () => void run(() => api.connection(agent))
     refresh()
     // The file may have been edited while this window was in the background.
     window.addEventListener('focus', refresh)
     return () => window.removeEventListener('focus', refresh)
-  }, [])
+  }, [agent])
 
   if (!connection) return null
   const { state, path, error, hooksDisabled } = connection
   return (
     <section>
-      <h2>Claude Code</h2>
+      <h2>{name}</h2>
       <div className="row">
         <span className={state} role="status">
           {CONNECTION_LABELS[state]}
         </span>
         {state !== 'connected' && (
-          <button className="button" disabled={busy} onClick={() => void run(api.connect)}>
+          <button className="button" disabled={busy} onClick={() => void run(() => api.connect(agent))}>
             {state === 'outdated' ? 'Update' : 'Connect'}
           </button>
         )}
         {state !== 'disconnected' && (
-          <button className="button" disabled={busy} onClick={() => void run(api.disconnect)}>
+          <button className="button" disabled={busy} onClick={() => void run(() => api.disconnect(agent))}>
             Disconnect
           </button>
         )}
@@ -85,6 +85,12 @@ function ClaudeConnection() {
       {error && <p className="error">{error}</p>}
       {hooksDisabled && (
         <p className="error">Claude Code is set to ignore all hooks (disableAllHooks).</p>
+      )}
+      {agent === 'codex' && state !== 'disconnected' && (
+        <p>
+          Codex runs these hooks only after you approve them. In the VS Code extension, choose
+          Review hooks next to the message box. In a terminal, type <code>/hooks</code> in Codex.
+        </p>
       )}
       <p className="muted">
         Connecting adds hooks to <code>{path}</code>. Your other settings and hooks are kept, and
@@ -130,7 +136,8 @@ function App() {
         {saveFailed ? 'Your last change could not be saved.' : 'Changes are saved as you make them.'}
       </p>
 
-      <ClaudeConnection />
+      <AgentConnection agent="claude" name="Claude Code" />
+      <AgentConnection agent="codex" name="Codex" />
 
       <section>
         <h2>Alerts</h2>

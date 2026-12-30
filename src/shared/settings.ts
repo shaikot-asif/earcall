@@ -86,7 +86,7 @@ export type ConnectionState = 'connected' | 'outdated' | 'disconnected'
 
 export interface Connection {
   state: ConnectionState
-  /** The agent's settings file. */
+  /** The file the agent reads its hooks from. */
   path: string
   /** Claude Code is set to ignore all hooks. */
   hooksDisabled?: boolean
@@ -106,7 +106,7 @@ export interface SettingsBridge {
   get(): Promise<Settings>
   save(settings: Settings): Promise<void>
   preview(kind: MessageKind): Promise<void>
-  connection(): Promise<Connection>
-  connect(): Promise<Connection>
-  disconnect(): Promise<Connection>
+  connection(agent: Agent): Promise<Connection>
+  connect(agent: Agent): Promise<Connection>
+  disconnect(agent: Agent): Promise<Connection>
 }

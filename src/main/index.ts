@@ -12,6 +12,7 @@ import { createPageWindow } from './page-window'
 import { startEventServer, type EventServer } from './server/server'
 import { handleSettings } from './settings-ipc'
 import { createClaudeSetup } from './setup/claude'
+import { createCodexSetup } from './setup/codex'
 import { openHistory } from './storage/history'
 import { openSeen } from './storage/seen'
 import { openSettings } from './storage/settings'
@@ -61,7 +62,9 @@ async function main(): Promise<void> {
     minWidth: 420,
     minHeight: 320
   })
-  handleSettings(settings, createClaudeSetup({ port, token }), speak)
+  const codex = createCodexSetup({ port, token, scriptDir: app.getPath('userData') })
+  codex.refresh().catch((error: unknown) => console.error('[setup] could not update Codex:', error))
+  handleSettings(settings, { claude: createClaudeSetup({ port, token }), codex }, speak)
   app.on('second-instance', () => historyWindow.open())
 
   const handle = createEventHandler({

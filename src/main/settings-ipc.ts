@@ -1,13 +1,14 @@
 import { ipcMain, nativeTheme } from 'electron'
 import { AGENT_NAMES } from '../shared/agents'
+import type { Agent } from '../shared/events'
 import { fillMessage, MESSAGE_KINDS, SETTINGS_CHANNELS, type MessageKind } from '../shared/settings'
-import type { ClaudeSetup } from './setup/claude'
+import type { AgentSetup } from './setup/hooks-file'
 import type { SettingsStore } from './storage/settings'
 
 /** Answers the Settings window. */
 export function handleSettings(
   store: SettingsStore,
-  claude: ClaudeSetup,
+  setups: Record<Agent, AgentSetup>,
   speak: (text: string) => void
 ): void {
   // The pages and the title bars follow this.
@@ -24,7 +25,7 @@ export function handleSettings(
     if (!MESSAGE_KINDS.includes(kind)) return
     speak(fillMessage(store.get(), kind, { agent: AGENT_NAMES.claude, project: 'my app' }))
   })
-  ipcMain.handle(SETTINGS_CHANNELS.connection, () => claude.status())
-  ipcMain.handle(SETTINGS_CHANNELS.connect, () => claude.connect())
-  ipcMain.handle(SETTINGS_CHANNELS.disconnect, () => claude.disconnect())
+  ipcMain.handle(SETTINGS_CHANNELS.connection, (_event, agent: Agent) => setups[agent].status())
+  ipcMain.handle(SETTINGS_CHANNELS.connect, (_event, agent: Agent) => setups[agent].connect())
+  ipcMain.handle(SETTINGS_CHANNELS.disconnect, (_event, agent: Agent) => setups[agent].disconnect())
 }

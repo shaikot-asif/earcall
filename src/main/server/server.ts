@@ -3,13 +3,15 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net'
 import { parseAgentEvent, type AgentEvent } from '../../shared/events'
 import { parseClaudeEvent } from '../agents/claude/parse'
+import { parseCodexEvent } from '../agents/codex/parse'
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024
 
 /** Each route turns a request body into an event, or null if the app doesn't need it. */
 const ROUTES = new Map<string, (body: unknown) => AgentEvent | null>([
   ['/v1/events/test', (body) => parseAgentEvent(body)],
-  ['/v1/events/claude', (body) => parseClaudeEvent(body)]
+  ['/v1/events/claude', (body) => parseClaudeEvent(body)],
+  ['/v1/events/codex', (body) => parseCodexEvent(body)]
 ])
 
 export interface EventServerOptions {
@@ -76,7 +78,7 @@ export async function startEventServer(options: EventServerOptions): Promise<Eve
     handle(req).then(
       (event) => {
         // Answer first: an agent must never wait for an alert. The reply is empty because
-        // Claude would read a body as instructions from the hook.
+        // agents would read a body as instructions from the hook.
         res.writeHead(204).end()
         if (!event) return
         try {

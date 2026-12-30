@@ -5,9 +5,9 @@ const bridge: SettingsBridge = {
   get: () => ipcRenderer.invoke(SETTINGS_CHANNELS.get),
   save: (settings) => ipcRenderer.invoke(SETTINGS_CHANNELS.save, settings),
   preview: (kind) => ipcRenderer.invoke(SETTINGS_CHANNELS.preview, kind),
-  connection: () => ipcRenderer.invoke(SETTINGS_CHANNELS.connection),
-  connect: () => ipcRenderer.invoke(SETTINGS_CHANNELS.connect),
-  disconnect: () => ipcRenderer.invoke(SETTINGS_CHANNELS.disconnect)
+  connection: (agent) => ipcRenderer.invoke(SETTINGS_CHANNELS.connection, agent),
+  connect: (agent) => ipcRenderer.invoke(SETTINGS_CHANNELS.connect, agent),
+  disconnect: (agent) => ipcRenderer.invoke(SETTINGS_CHANNELS.disconnect, agent)
 }
 
 contextBridge.exposeInMainWorld('assistantSettings', bridge)
