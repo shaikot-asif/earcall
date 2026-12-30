@@ -25,7 +25,8 @@ section:last-child {
 
 h2 {
   position: sticky;
-  top: 0;
+  z-index: 1;
+  top: var(--nav-height);
   margin: 0;
   background: var(--bg);
   font: inherit;

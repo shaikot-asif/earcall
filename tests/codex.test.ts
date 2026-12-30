@@ -46,11 +46,14 @@ test('ignores subagent prompts and other hooks', () => {
 let dir: string
 let path: string
 let scriptDir: string
+let isApproved: boolean
+const approved = { get: () => isApproved, set: (value: boolean) => void (isApproved = value) }
 const create = (port = 7777, platform = process.platform) =>
-  createCodexSetup({ port, token, path, scriptDir, platform })
+  createCodexSetup({ port, token, path, scriptDir, approved, platform })
 const readHooks = async () => JSON.parse(await readFile(path, 'utf8')).hooks
 
 beforeEach(async () => {
+  isApproved = false
   // The space checks quoting. macOS keeps app data in "Application Support".
   dir = await mkdtemp(join(tmpdir(), 'assistant codex-'))
   scriptDir = join(dir, 'app data')
@@ -64,7 +67,7 @@ test('connects next to existing hooks, and undo restores the file exactly', asyn
   const original = '{"description":"mine", "hooks":{"Stop":[{"hooks":[{"type":"command","command":"x"}]}]}}'
   await writeFile(path, original)
   const setup = create()
-  expect((await setup.connect()).state).toBe('connected')
+  expect((await setup.connect()).state).toBe('unapproved')
   const hooks = await readHooks()
   expect(Object.keys(hooks).sort()).toEqual(['PermissionRequest', 'Stop', 'UserPromptSubmit'])
   expect(hooks.Stop).toHaveLength(2)
@@ -77,10 +80,27 @@ test('a new port changes the script but not the approved command', async () => {
   await create(7777).connect()
   const before = await readFile(path, 'utf8')
   const moved = create(8888)
-  expect((await moved.status()).state).toBe('connected')
+  expect((await moved.status()).state).toBe('unapproved')
   await moved.refresh()
   expect(await readFile(path, 'utf8')).toBe(before)
   expect(await readFile(join(scriptDir, 'assistant-codex-hook.conf'), 'utf8')).toContain(':8888/')
+})
+
+test('waits for approval again after the hooks are removed or changed', async () => {
+  const setup = create()
+  await setup.connect()
+  isApproved = true
+  expect((await setup.status()).state).toBe('connected')
+  expect((await setup.connect()).state).toBe('connected')
+
+  const { Stop: _stop, ...others } = await readHooks()
+  await writeFile(path, JSON.stringify({ hooks: others }))
+  expect((await setup.status()).state).toBe('outdated')
+  expect((await setup.connect()).state).toBe('unapproved')
+
+  isApproved = true
+  await setup.disconnect()
+  expect((await setup.connect()).state).toBe('unapproved')
 })
 
 test('does nothing until connected, and explains when Codex is missing', async () => {

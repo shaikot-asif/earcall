@@ -26,7 +26,7 @@ Click a notification to open its project in VS Code.
 
 ## Connect Claude Code
 
-Choose **Settings** in the tray menu, then **Connect**. This adds hooks to `~/.claude/settings.json` and keeps your other settings and hooks. If the app is closed, Claude Code carries on as normal.
+Choose **Settings** in the tray menu, or in the menu at the top of the app window, then **Connect**. This adds hooks to `~/.claude/settings.json` and keeps your other settings and hooks. If the app is closed, Claude Code carries on as normal.
 
 - **Disconnect** removes only those hooks. If nothing else has changed since, the original file is restored exactly.
 - While connected, the original is kept next to it as `settings.json.assistant-backup`.
@@ -34,7 +34,7 @@ Choose **Settings** in the tray menu, then **Connect**. This adds hooks to `~/.c
 
 ## Connect Codex
 
-Choose **Connect** under Codex in Settings, then approve the hooks in Codex: **Review hooks** next to the message box in the VS Code extension, or `/hooks` in the terminal. Codex ignores them until you do.
+Choose **Connect** under Codex in Settings, then **Approve in Codex**. VS Code opens on the Codex Hooks page, where you trust the three hooks. If you use Codex in a terminal, type `/hooks` there instead. Codex ignores the hooks until you approve them, and Settings shows "Waiting for your approval" until its first message arrives.
 
 - The hooks go in `~/.codex/hooks.json`. They run a small script in the app's data folder, which passes the message on with `curl`.
 - Tokens aren't counted for Codex yet.

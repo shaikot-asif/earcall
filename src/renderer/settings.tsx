@@ -39,12 +39,14 @@ const THEME_LABELS: Record<Theme, string> = {
 const CONNECTION_LABELS = {
   connected: 'Connected',
   outdated: 'Needs an update',
+  unapproved: 'Waiting for your approval in Codex',
   disconnected: 'Not connected'
 }
 
 function AgentConnection({ agent, name }: { agent: Agent; name: string }) {
   const [connection, setConnection] = useState<Connection>()
   const [busy, setBusy] = useState(false)
+  const [openFailed, setOpenFailed] = useState(false)
 
   const run = async (action: () => Promise<Connection>) => {
     setBusy(true)
@@ -59,7 +61,11 @@ function AgentConnection({ agent, name }: { agent: Agent; name: string }) {
     refresh()
     // The file may have been edited while this window was in the background.
     window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
+    const stopListening = api.onConnectionChanged(refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      stopListening()
+    }
   }, [agent])
 
   if (!connection) return null
@@ -71,9 +77,17 @@ function AgentConnection({ agent, name }: { agent: Agent; name: string }) {
         <span className={state} role="status">
           {CONNECTION_LABELS[state]}
         </span>
-        {state !== 'connected' && (
+        {(state === 'outdated' || state === 'disconnected') && (
           <button className="button" disabled={busy} onClick={() => void run(() => api.connect(agent))}>
             {state === 'outdated' ? 'Update' : 'Connect'}
+          </button>
+        )}
+        {state === 'unapproved' && (
+          <button
+            className="button primary"
+            onClick={() => void api.approveCodex().then((opened) => setOpenFailed(!opened))}
+          >
+            Approve in Codex
           </button>
         )}
         {state !== 'disconnected' && (
@@ -86,11 +100,26 @@ function AgentConnection({ agent, name }: { agent: Agent; name: string }) {
       {hooksDisabled && (
         <p className="error">Claude Code is set to ignore all hooks (disableAllHooks).</p>
       )}
-      {agent === 'codex' && state !== 'disconnected' && (
-        <p>
-          Codex runs these hooks only after you approve them. In the VS Code extension, choose
-          Review hooks next to the message box. In a terminal, type <code>/hooks</code> in Codex.
-        </p>
+      {state === 'unapproved' && (
+        <>
+          {openFailed && <p className="error">VS Code could not be opened. Open it yourself, then go to the Codex settings and choose Hooks.</p>}
+          <p>Codex asks you to approve new hooks once, before it will send alerts.</p>
+          <ol>
+            <li>
+              Click <b>Approve in Codex</b>. VS Code opens.
+            </li>
+            <li>
+              If VS Code asks whether to allow the Codex extension to open a link, choose <b>Open</b>.
+            </li>
+            <li>
+              Trust the three hooks: <b>UserPromptSubmit</b>, <b>Stop</b> and <b>PermissionRequest</b>.
+            </li>
+            <li>Send Codex any message. This page then changes to Connected.</li>
+          </ol>
+          <p className="muted">
+            Using Codex in a terminal? Type <code>/hooks</code> there instead.
+          </p>
+        </>
       )}
       <p className="muted">
         Connecting adds hooks to <code>{path}</code>. Your other settings and hooks are kept, and

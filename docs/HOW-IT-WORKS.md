@@ -57,12 +57,12 @@ Electron lets you build desktop apps with web technology. It has three parts, an
 A window can't read files or call Node directly. For example, when you expand a project in History:
 
 ```
-history.tsx  ->  preload/history.ts  ->  main/index.ts  ->  storage/seen.ts
+history.tsx  ->  preload/app.ts  ->  main/index.ts  ->  storage/seen.ts
 ```
 
 `src/shared/` holds types and small functions that all the parts use.
 
-There are three pages: **History**, **Settings**, and a **hidden voice window**. The hidden one exists because the speech feature we use (Web Speech) only works inside a web page.
+There are three pages. **History** and **Settings** share one window (`src/main/app-window.ts`), with a menu at the top to move between them. The third is a **hidden voice window**, which exists because the speech feature we use (Web Speech) only works inside a web page.
 
 ## 4. Where to find things
 
@@ -78,6 +78,7 @@ There are three pages: **History**, **Settings**, and a **hidden voice window**.
 | The tray menu | `src/main/tray.ts` |
 | The History screen | `src/renderer/history.tsx` and `history.css` |
 | The Settings screen | `src/renderer/settings.tsx` and `settings.css` |
+| The menu at the top | `src/renderer/history.html` and `settings.html` |
 | Colours and theme | `src/renderer/base.css` |
 | How everything is connected at startup | `src/main/index.ts` |
 

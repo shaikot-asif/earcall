@@ -9,7 +9,7 @@ const MAX_BODY_BYTES = 10 * 1024 * 1024
 
 /** Each route turns a request body into an event, or null if the app doesn't need it. */
 const ROUTES = new Map<string, (body: unknown) => AgentEvent | null>([
-  ['/v1/events/test', (body) => parseAgentEvent(body)],
+  ['/v1/events/test', (body) => ({ ...parseAgentEvent(body), isTest: true })],
   ['/v1/events/claude', (body) => parseClaudeEvent(body)],
   ['/v1/events/codex', (body) => parseCodexEvent(body)]
 ])

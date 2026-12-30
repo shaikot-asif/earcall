@@ -81,8 +81,10 @@ export function fillMessage(
 
 /**
  * connected: the hooks point at this app. outdated: some are missing, or have an old port or token.
+ * unapproved: the hooks are in place, but the agent has not used them yet. Codex waits for the user
+ * to approve them.
  */
-export type ConnectionState = 'connected' | 'outdated' | 'disconnected'
+export type ConnectionState = 'connected' | 'outdated' | 'unapproved' | 'disconnected'
 
 export interface Connection {
   state: ConnectionState
@@ -99,7 +101,9 @@ export const SETTINGS_CHANNELS = {
   preview: 'settings:preview',
   connection: 'settings:connection',
   connect: 'settings:connect',
-  disconnect: 'settings:disconnect'
+  disconnect: 'settings:disconnect',
+  approveCodex: 'settings:approve-codex',
+  connectionChanged: 'settings:connection-changed'
 } as const
 
 export interface SettingsBridge {
@@ -109,4 +113,8 @@ export interface SettingsBridge {
   connection(agent: Agent): Promise<Connection>
   connect(agent: Agent): Promise<Connection>
   disconnect(agent: Agent): Promise<Connection>
+  /** Opens the page in VS Code where Codex hooks are approved. Returns false if that failed. */
+  approveCodex(): Promise<boolean>
+  /** Returns a function that stops listening. */
+  onConnectionChanged(handler: () => void): () => void
 }

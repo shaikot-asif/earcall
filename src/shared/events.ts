@@ -17,6 +17,8 @@ export interface AgentEvent {
   promptId?: string
   /** The agent's own session log, used to count tokens. */
   transcriptPath?: string
+  /** Sent by the test script, not by a real agent. */
+  isTest?: boolean
   /** When the app received the event, in milliseconds since the epoch. */
   time: number
 }

@@ -9,7 +9,9 @@
   --line: light-dark(#e3e7ea, #1c1f27);
   --control: light-dark(#b9c1c8, #323845);
   --accent: light-dark(#0d7f76, #2dd4bf);
+  --warning: light-dark(#8a5a00, #f2c14e);
   --error: light-dark(#b42318, #ff8a80);
+  --nav-height: 44px;
   font: 14px/1.45 system-ui, sans-serif;
 }
 
@@ -17,6 +19,41 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
+}
+
+nav {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  box-sizing: border-box;
+  height: var(--nav-height);
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+nav a:hover {
+  color: var(--text);
+}
+
+nav a[aria-current] {
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+nav a:focus-visible {
+  outline-offset: -2px;
 }
 
 h1 {
@@ -45,6 +82,11 @@ select {
 
 .button {
   padding: 6px 14px;
+}
+
+.primary {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .button:hover:enabled {

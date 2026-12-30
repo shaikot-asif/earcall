@@ -1,9 +1,12 @@
-import { ipcMain, nativeTheme } from 'electron'
+import { ipcMain, nativeTheme, shell } from 'electron'
 import { AGENT_NAMES } from '../shared/agents'
 import type { Agent } from '../shared/events'
 import { fillMessage, MESSAGE_KINDS, SETTINGS_CHANNELS, type MessageKind } from '../shared/settings'
 import type { AgentSetup } from './setup/hooks-file'
 import type { SettingsStore } from './storage/settings'
+
+/** The Hooks page in the Codex extension's settings. Not documented, so it may change. */
+const CODEX_HOOKS_PAGE = 'vscode://openai.chatgpt/settings/hooks-settings'
 
 /** Answers the Settings window. */
 export function handleSettings(
@@ -28,4 +31,13 @@ export function handleSettings(
   ipcMain.handle(SETTINGS_CHANNELS.connection, (_event, agent: Agent) => setups[agent].status())
   ipcMain.handle(SETTINGS_CHANNELS.connect, (_event, agent: Agent) => setups[agent].connect())
   ipcMain.handle(SETTINGS_CHANNELS.disconnect, (_event, agent: Agent) => setups[agent].disconnect())
+  ipcMain.handle(SETTINGS_CHANNELS.approveCodex, () =>
+    shell.openExternal(CODEX_HOOKS_PAGE).then(
+      () => true,
+      (error: unknown) => {
+        console.error('[setup] could not open VS Code:', error)
+        return false
+      }
+    )
+  )
 }

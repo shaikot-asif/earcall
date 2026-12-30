@@ -1,6 +1,7 @@
 import { stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import type { Connection } from '../../shared/settings'
 import { createHooksFile, type AgentSetup } from './hooks-file'
 
 const SCRIPT = 'assistant-codex-hook'
@@ -18,6 +19,8 @@ export interface CodexSetupOptions {
   token: string
   /** Where to keep the script. */
   scriptDir: string
+  /** Remembers whether Codex has used the hooks. It ignores them until the user approves them. */
+  approved: { get(): boolean; set(value: boolean): void }
   path?: string
   platform?: NodeJS.Platform
 }
@@ -40,7 +43,7 @@ function hookCommand(script: string, isWindows: boolean): string {
 }
 
 export function createCodexSetup(options: CodexSetupOptions): CodexSetup {
-  const { port, token, scriptDir, path = codexHooksPath() } = options
+  const { port, token, scriptDir, approved, path = codexHooksPath() } = options
   const isWindows = (options.platform ?? process.platform) === 'win32'
   const script = join(scriptDir, SCRIPT + (isWindows ? '.cmd' : '.sh'))
 
@@ -70,8 +73,18 @@ export function createCodexSetup(options: CodexSetupOptions): CodexSetup {
     await writeFile(script, isWindows ? WINDOWS_SCRIPT : UNIX_SCRIPT)
   }
 
+  const withApproval = (connection: Connection): Connection =>
+    connection.state === 'connected' && !approved.get()
+      ? { ...connection, state: 'unapproved' }
+      : connection
+
   return {
-    ...file,
+    status: async () => withApproval(await file.status()),
+    async disconnect() {
+      const connection = await file.disconnect()
+      if (connection.state === 'disconnected') approved.set(false)
+      return connection
+    },
     async connect() {
       try {
         await stat(dirname(path))
@@ -84,7 +97,9 @@ export function createCodexSetup(options: CodexSetupOptions): CodexSetup {
       } catch (error) {
         return { ...(await file.status()), error: (error as Error).message }
       }
-      return file.connect()
+      // New or changed hooks need approval, even if earlier ones had it.
+      if ((await file.status()).state !== 'connected') approved.set(false)
+      return withApproval(await file.connect())
     },
     // Disconnecting leaves the script in place, because open Codex sessions may still call it.
     async refresh() {

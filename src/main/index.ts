@@ -3,12 +3,13 @@ import { app, ipcMain, type Tray } from 'electron'
 import type { AgentEvent } from '../shared/events'
 import { HISTORY_CHANNELS, type HistoryData } from '../shared/history'
 import { projectKey } from '../shared/project'
+import { SETTINGS_CHANNELS } from '../shared/settings'
 import { readClaudeUsage } from './agents/claude/usage'
 import { notify } from './alerts/notifier'
 import { openInEditor } from './alerts/open-project'
 import { createSpeaker } from './alerts/speaker'
+import { createAppWindow } from './app-window'
 import { createEventHandler } from './event-handler'
-import { createPageWindow } from './page-window'
 import { startEventServer, type EventServer } from './server/server'
 import { handleSettings } from './settings-ipc'
 import { createClaudeSetup } from './setup/claude'
@@ -40,15 +41,10 @@ async function main(): Promise<void> {
 
   const history = openHistory(join(app.getPath('userData'), 'history.jsonl'))
   const seen = openSeen()
-  const historyWindow = createPageWindow('history', {
-    width: 1000,
-    height: 560,
-    minWidth: 860,
-    minHeight: 320
-  })
+  const appWindow = createAppWindow()
   const markSeen = (key?: string): void => {
     seen.mark(key)
-    historyWindow.send(HISTORY_CHANNELS.changed)
+    appWindow.send(HISTORY_CHANNELS.changed)
   }
   ipcMain.handle(
     HISTORY_CHANNELS.load,
@@ -56,16 +52,10 @@ async function main(): Promise<void> {
   )
   ipcMain.handle(HISTORY_CHANNELS.markSeen, (_event, key?: string) => markSeen(key))
 
-  const settingsWindow = createPageWindow('settings', {
-    width: 640,
-    height: 760,
-    minWidth: 420,
-    minHeight: 320
-  })
-  const codex = createCodexSetup({ port, token, scriptDir: app.getPath('userData') })
+  const codex = createCodexSetup({ port, token, scriptDir: app.getPath('userData'), approved: settings.codexApproved })
   codex.refresh().catch((error: unknown) => console.error('[setup] could not update Codex:', error))
   handleSettings(settings, { claude: createClaudeSetup({ port, token }), codex }, speak)
-  app.on('second-instance', () => historyWindow.open())
+  app.on('second-instance', () => appWindow.open('history'))
 
   const handle = createEventHandler({
     settings: settings.get,
@@ -78,11 +68,16 @@ async function main(): Promise<void> {
     readUsage: readClaudeUsage,
     addHistory: async (entry) => {
       await history.add(entry)
-      historyWindow.send(HISTORY_CHANNELS.changed)
+      appWindow.send(HISTORY_CHANNELS.changed)
     }
   })
   const onEvent = (event: AgentEvent): void => {
     console.log(`[event] ${event.agent} ${event.type}`)
+    // Codex only runs approved hooks, so a real message proves they are.
+    if (event.agent === 'codex' && !event.isTest && !settings.codexApproved.get()) {
+      settings.codexApproved.set(true)
+      appWindow.send(SETTINGS_CHANNELS.connectionChanged)
+    }
     handle(event).catch((error: unknown) => console.error('[event] failed:', error))
   }
 
@@ -100,8 +95,8 @@ async function main(): Promise<void> {
 
   tray = createTray({
     status,
-    onOpenHistory: historyWindow.open,
-    onOpenSettings: settingsWindow.open,
+    onOpenHistory: () => appWindow.open('history'),
+    onOpenSettings: () => appWindow.open('settings'),
     onTestAlert: () => {
       speak('Boss, this is a test alert.')
       notify('Test alert', 'Assistant can reach you.')
