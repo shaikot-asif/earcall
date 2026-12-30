@@ -53,6 +53,16 @@ Each notification shows how many tokens the prompt used and how long it took. Cl
 - Subagent and advisor tokens are included. Work that a background subagent does after the response has finished is not.
 - History is kept in `history.jsonl`, next to `config.json`. It holds times, project folders and token counts, never prompts or replies.
 
+## Build the installer
+
+```sh
+npm run dist
+```
+
+The result is in `dist/`: an `.exe` on Windows, a `.dmg` on macOS. Build each one on its own system. They are not signed with a developer certificate, so the system warns before opening them.
+
+Uninstalling on Windows also removes the hooks from Claude and Codex. Your EarCall settings and history are kept.
+
 ## Checks
 
 ```sh

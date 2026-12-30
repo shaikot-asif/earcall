@@ -1,0 +1,29 @@
+appId: com.shaikot-asif.earcall
+productName: EarCall
+copyright: Copyright © 2026 Shaikot Ahmed Asif
+directories:
+  output: dist
+files:
+  - out/**
+  - resources/tray*.png
+icon: resources/icon.png
+publish: null
+electronLanguages: en-US
+
+win:
+  target: nsis
+nsis:
+  # Installs for the current user, without asking for administrator rights.
+  oneClick: true
+  perMachine: false
+  artifactName: ${productName}-Setup-${version}.${ext}
+  include: scripts/installer.nsh
+
+mac:
+  target: dmg
+  category: public.app-category.developer-tools
+  # Signs without a developer account. Apple silicon refuses apps with no signature at all.
+  identity: '-'
+  extendInfo:
+    # A menu bar app, with no Dock icon.
+    LSUIElement: true

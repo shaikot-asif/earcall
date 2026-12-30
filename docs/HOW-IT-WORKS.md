@@ -113,6 +113,7 @@ npm run fake-event   # test an alert without Claude (the app must be running)
 npm run typecheck    # find type mistakes
 npm test             # run the automatic tests
 npm run build        # make the production files in out/
+npm run dist         # make the installer in dist/
 ```
 
 - **Changes in `src/renderer/`** show up straight away while `npm run dev` runs.
@@ -148,7 +149,7 @@ Look at the terminal running `npm run dev` first. Each step prints a line. A goo
 **Not done:**
 
 - **Codex.** The code is written, but still needs a check with real Codex prompts.
-- **Installers.** For now you start it from the terminal.
+- **macOS installer.** It has to be built on a Mac with `npm run dist`.
 - **macOS.** The code is written for it, but it has never been run there.
 - **Voice input and voice commands.** Planned for after v1.
 

@@ -39,6 +39,7 @@ We build one stage at a time. Each stage ends with something you can check befor
    - Also added: history grouped by project with new indicators, and a midnight theme.
 5. **Codex alerts:** done and approval requests. *Done when both work from the CLI and VS Code.*
 6. **Installers:** `.exe` built on Windows, `.dmg` built on your Mac, both unsigned. *Done when both install and run.*
+   - **Built, needs an install test:** the Windows `.exe`. Next: the macOS `.dmg`, on your Mac.
    - ✅ **Welcome screen** on first launch, with a Connect Claude button. It asks before changing any Claude settings.
    - ✅ **Start with computer** option in Settings.
    - ✅ **Automatic port:** if 7777 is busy, pick a free port, save it and keep using it. If Claude is already connected, update its hooks to match.

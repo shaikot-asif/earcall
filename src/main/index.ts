@@ -27,11 +27,6 @@ let server: EventServer | undefined
 async function main(): Promise<void> {
   await app.whenReady()
   app.dock?.hide()
-  // Windows shows no notifications without an app ID. Unpackaged apps use the exe path.
-  if (process.platform === 'win32') {
-    app.setAppUserModelId(app.isPackaged ? 'com.shaikot-asif.earcall' : process.execPath)
-  }
-
   await copyOldData(join(app.getPath('appData'), 'assistant'), app.getPath('userData'))
   const settings = openSettings()
   const { token } = settings
@@ -122,7 +117,24 @@ async function main(): Promise<void> {
   if (settings.isFirstRun() && (await claude.status()).state === 'disconnected') appWindow.open('welcome')
 }
 
-if (app.requestSingleInstanceLock()) {
+/** Run by the Windows uninstaller. Settings and history are kept. */
+async function uninstall(): Promise<void> {
+  const options = { port: 0, token: '' }
+  await createClaudeSetup(options).disconnect()
+  const approved = { get: () => false, set: () => {} }
+  await createCodexSetup({ ...options, scriptDir: app.getPath('userData'), approved }).disconnect()
+  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: false })
+}
+
+// Windows needs an app ID to show notifications, and names the startup entry after it. Unpackaged apps
+// use the exe path.
+if (process.platform === 'win32') {
+  app.setAppUserModelId(app.isPackaged ? 'com.shaikot-asif.earcall' : process.execPath)
+}
+
+if (process.argv.includes('--uninstall')) {
+  uninstall().finally(() => app.exit())
+} else if (app.requestSingleInstanceLock()) {
   app.on('will-quit', () => {
     void server?.close()
     tray?.destroy()
