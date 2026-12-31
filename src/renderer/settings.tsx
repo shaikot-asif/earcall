@@ -91,6 +91,16 @@ function App() {
           />
           Speak alerts
         </label>
+        {api.canPauseMedia && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={voice.pauseMedia}
+              onChange={(event) => save({ voice: { ...voice, pauseMedia: event.target.checked } })}
+            />
+            Pause music and videos while speaking
+          </label>
+        )}
         <label className="field">
           <span>Voice</span>
           <select

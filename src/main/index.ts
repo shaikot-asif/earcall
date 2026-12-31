@@ -31,8 +31,8 @@ async function main(): Promise<void> {
   const { token } = settings
   const speaker = await createSpeaker()
   const speak = (text: string): void => {
-    const { uri, rate } = settings.get().voice
-    speaker.speak({ text, voiceUri: uri, rate })
+    const { uri, rate, pauseMedia } = settings.get().voice
+    speaker.speak({ text, voiceUri: uri, rate }, pauseMedia)
   }
 
   const history = openHistory(join(app.getPath('userData'), 'history.jsonl'))

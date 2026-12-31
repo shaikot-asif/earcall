@@ -13,6 +13,7 @@ const history: HistoryBridge = {
 contextBridge.exposeInMainWorld('earcallHistory', history)
 
 const settings: SettingsBridge = {
+  canPauseMedia: process.platform === 'win32',
   get: () => ipcRenderer.invoke(SETTINGS_CHANNELS.get),
   save: (settings) => ipcRenderer.invoke(SETTINGS_CHANNELS.save, settings),
   preview: (kind) => ipcRenderer.invoke(SETTINGS_CHANNELS.preview, kind),

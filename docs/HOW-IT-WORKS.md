@@ -72,6 +72,7 @@ history.tsx  ->  preload/app.ts  ->  main/index.ts  ->  storage/seen.ts
 | The notification text | `src/main/alerts/message.ts` |
 | What happens on each event, and in what order | `src/main/event-handler.ts` |
 | Which Claude hooks matter | `src/main/agents/claude/parse.ts` and `src/main/setup/claude.ts` |
+| Pausing music while speaking | `src/main/alerts/media.ts` (the Windows part) and `speech-queue.ts` (when to pause and resume) |
 | Token counting | `src/main/agents/claude/usage.ts` |
 | How Codex messages are read | `src/main/agents/codex/parse.ts` |
 | What Connect and Disconnect do | `src/main/setup/hooks-file.ts`, with `claude.ts` and `codex.ts` beside it |
@@ -138,6 +139,7 @@ Look at the terminal running `npm run dev` first. Each step prints a line. A goo
 | No `[event]` line appears | Claude's message isn't arriving. Run `npm run fake-event` to test the server |
 | `fake-event` prints `204` | That is success. `401` means a wrong token |
 | Notification but no voice | Is the voice turned on in Settings? Is the computer muted? |
+| Music doesn't pause | Is it turned on in Settings? The player must show up in the Windows media controls |
 | Voice but no notification | Windows Focus Assist may be hiding it |
 | Port 7777 is used by another program | Nothing to do. EarCall moves to the next free port and updates its Claude and Codex connections |
 | Permission alert comes late | Normal. Claude reports it about six seconds after asking |
@@ -151,6 +153,7 @@ Look at the terminal running `npm run dev` first. Each step prints a line. A goo
 - **Codex.** The code is written, but still needs a check with real Codex prompts.
 - **macOS installer.** It has to be built on a Mac with `npm run dist`.
 - **macOS.** The code is written for it, but it has never been run there.
+- **Pausing music on macOS.** It only works on Windows.
 - **Voice input and voice commands.** Planned for after v1.
 
 **Still to check by hand:** permission alerts in the Claude VS Code extension, and clicking a notification for a project that isn't open.

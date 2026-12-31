@@ -25,6 +25,8 @@ export interface Settings {
     /** A system voice, or an empty string for the default one. */
     uri: string
     rate: number
+    /** Pause music and videos while speaking. Only works on Windows. */
+    pauseMedia: boolean
   }
   /** An empty message means the default. */
   messages: Record<MessageKind, string>
@@ -33,7 +35,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
   agents: { claude: true, codex: true },
-  voice: { enabled: true, uri: '', rate: 1 },
+  voice: { enabled: true, uri: '', rate: 1, pauseMedia: true },
   messages: { done: '', background: '', needsInput: '', failed: '' }
 }
 
@@ -59,7 +61,8 @@ export function cleanSettings(value: unknown): Settings {
       rate:
         typeof rate === 'number' && Number.isFinite(rate)
           ? Math.min(VOICE_RATE.max, Math.max(VOICE_RATE.min, rate))
-          : 1
+          : 1,
+      pauseMedia: bool(record(voice)['pauseMedia'], true)
     },
     messages: {
       done: message('done'),
@@ -116,6 +119,8 @@ export interface Startup {
 }
 
 export interface SettingsBridge {
+  /** Whether this system lets the app pause music and videos. */
+  canPauseMedia: boolean
   get(): Promise<Settings>
   save(settings: Settings): Promise<void>
   preview(kind: MessageKind): Promise<void>

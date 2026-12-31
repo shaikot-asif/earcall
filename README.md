@@ -47,6 +47,8 @@ Settings also cover the voice, its speed, the spoken messages, the theme, and tu
 
 EarCall starts with the computer once it is installed, and waits in the tray. You can turn that off in Settings. Closing the window leaves it running; choose **Quit** in the tray menu to stop it.
 
+On Windows, music and videos pause while EarCall speaks, then carry on. This works with Spotify, YouTube in a browser, and most other players that show up in the Windows media controls. Anything you had already paused stays paused. You can turn this off in Settings. It isn't available on macOS yet.
+
 ## Tokens and history
 
 Each notification shows how many tokens the prompt used and how long it took. Click the tray icon, or choose **Open history** in its menu, to see past responses. They are grouped by project, and a dot marks projects with responses you haven't seen. Expanding a project or clicking its notification marks it as seen.

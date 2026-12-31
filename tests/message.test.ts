@@ -43,6 +43,8 @@ test('repairs damaged settings', () => {
   expect(cleanSettings({ theme: 'pink' }).theme).toBe('dark')
   expect(cleanSettings({ theme: 'light' }).theme).toBe('light')
   expect(cleaned.voice.rate).toBe(2)
+  expect(cleaned.voice.pauseMedia).toBe(true)
+  expect(cleanSettings({ voice: { pauseMedia: false } }).voice.pauseMedia).toBe(false)
   expect(cleaned.messages.done).toBe('')
 })
 
